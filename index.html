@@ -1,1313 +1,1554 @@
 <!DOCTYPE html>
-<html lang="ru" class="scroll-smooth">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inovare Games — архитектура и игры</title>
-
+<html lang="ru">
     <!-- Yandex Autoplacement 18668121 -->
-    <script src="https://yandex.ru/ads/system/context.js" async></script>
-    <script data-page-id="18668121" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
+<script src="https://yandex.ru/ads/system/context.js" async></script>
+<script data-page-id="18668121" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inovare Games — инди-студия и игры</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap');
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    :root {
+        --bg-dark: #04040c;
+        --bg-panel: rgba(13, 14, 32, 0.72);
+        --bg-panel-solid: #0d0e20;
+        --primary: #443dff;
+        --secondary: #00e1ff;
+        --accent: #ff007a;
+        --success: #00ff9d;
+        --text-main: #ffffff;
+        --text-muted: #9499b0;
+        --border-subtle: rgba(255, 255, 255, 0.08);
+        --border-glow: rgba(0, 225, 255, 0.35);
+    }
 
-    <!-- Google Fonts: Montserrat & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Montserrat', sans-serif;
+    }
 
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Montserrat', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        dark: '#04040a',
-                        panel: '#0b0b18',
-                        primary: '#3A35FF',
-                        secondary: '#00D4FF',
-                        accent: '#FF007A',
-                    }
-                }
-            }
-        }
-    </script>
+    body, html {
+        background-color: var(--bg-dark);
+        color: var(--text-main);
+        overflow-x: hidden;
+        scroll-behavior: smooth;
+    }
 
-    <style>
-        :root {
-            --bg-dark: #04040a;
-            --bg-panel: #0b0b18;
-            --primary: #3A35FF;
-            --secondary: #00D4FF;
-            --accent: #FF007A;
-            --text-main: #FFFFFF;
-            --text-muted: #9499A6;
-        }
+    .bg-grid {
+        position: fixed;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(68, 61, 255, 0.07) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(68, 61, 255, 0.07) 1px, transparent 1px);
+        background-size: 64px 64px;
+        mask-image: radial-gradient(circle at 50% 35%, black 25%, transparent 80%);
+        -webkit-mask-image: radial-gradient(circle at 50% 35%, black 25%, transparent 80%);
+        pointer-events: none;
+        z-index: 0;
+    }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    .ambient-orb {
+        position: fixed;
+        border-radius: 50%;
+        filter: blur(110px);
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.35;
+    }
+    .orb-1 {
+        width: 460px;
+        height: 460px;
+        background: var(--primary);
+        top: -120px;
+        left: -100px;
+    }
+    .orb-2 {
+        width: 420px;
+        height: 420px;
+        background: var(--accent);
+        bottom: 10%;
+        right: -120px;
+        opacity: 0.22;
+    }
 
-        body, html {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            font-family: 'Montserrat', sans-serif;
-            overflow-x: hidden;
-        }
+    #bg-canvas, #click-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 1;
+    }
+    #click-canvas {
+        z-index: 9999;
+    }
 
-        /* Кастомный скроллбар */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #04040a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: linear-gradient(180deg, var(--primary), var(--secondary));
-            border-radius: 9999px;
-        }
+    #cube-container {
+        position: fixed;
+        top: 50%;
+        right: 8%;
+        width: 210px;
+        height: 210px;
+        transform: translateY(-50%);
+        perspective: 1100px;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0.85;
+    }
 
-        /* ===== ФОНОВЫЕ СЛОИ И КАНВАСЫ ===== */
-        .bg-grid-pattern {
-            position: fixed;
-            inset: 0;
-            background-image: 
-                linear-gradient(to right, rgba(58, 53, 255, 0.06) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
-            background-size: 64px 64px;
-            mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 40%, transparent 100%);
-            -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 40%, transparent 100%);
-            pointer-events: none;
-            z-index: 0;
-        }
+    .cube {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.08s linear;
+    }
 
-        .ambient-orb {
-            position: fixed;
-            border-radius: 50%;
-            filter: blur(130px);
-            pointer-events: none;
-            z-index: 0;
-            opacity: 0.38;
-        }
+    .cube-face {
+        position: absolute;
+        width: 210px;
+        height: 210px;
+        background: linear-gradient(135deg, rgba(16, 18, 44, 0.7), rgba(68, 61, 255, 0.14));
+        border: 1.5px solid rgba(0, 225, 255, 0.45);
+        box-shadow: 0 0 28px rgba(68, 61, 255, 0.35) inset, 0 0 15px rgba(0, 225, 255, 0.15);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-family: 'JetBrains Mono', monospace;
+        font-weight: 700;
+        font-size: 1.75rem;
+        letter-spacing: 3px;
+        color: rgba(255, 255, 255, 0.38);
+        backdrop-filter: blur(6px);
+    }
 
-        #bg-canvas, #click-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            pointer-events: none;
-        }
-        #bg-canvas { z-index: 1; }
-        #click-canvas { z-index: 9999; }
+    .face-front  { transform: rotateY(0deg) translateZ(105px); }
+    .face-back   { transform: rotateY(180deg) translateZ(105px); }
+    .face-right  { transform: rotateY(90deg) translateZ(105px); }
+    .face-left   { transform: rotateY(-90deg) translateZ(105px); }
+    .face-top    { transform: rotateX(90deg) translateZ(105px); }
+    .face-bottom { transform: rotateX(-90deg) translateZ(105px); }
 
-        /* ===== 3D КУБ ===== */
+    nav {
+        position: fixed;
+        top: 0;
+        width: 100%;
+        padding: 14px 6vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(4, 4, 12, 0.78);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        z-index: 1000;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-decoration: none;
+        color: var(--text-main);
+    }
+
+    .brand-logo-wrap {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        padding: 2px;
+        box-shadow: 0 0 18px rgba(68, 61, 255, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .brand-logo-inner {
+        width: 100%;
+        height: 100%;
+        background: #08091a;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 1.05rem;
+        color: var(--secondary);
+        letter-spacing: 0.5px;
+    }
+
+    .brand img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 10px;
+    }
+
+    .brand-text {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .brand-title {
+        font-weight: 900;
+        font-size: 1.2rem;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        line-height: 1.1;
+    }
+
+    .brand-tag {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.68rem;
+        color: var(--secondary);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-top: 2px;
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 28px;
+    }
+
+    .nav-links a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.92rem;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        transition: color 0.25s;
+        position: relative;
+    }
+
+    .nav-links a::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        bottom: -6px;
+        width: 0;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary), var(--secondary));
+        transition: width 0.25s ease;
+    }
+
+    .nav-links a:hover {
+        color: var(--text-main);
+    }
+
+    .nav-links a:hover::after {
+        width: 100%;
+    }
+
+    .nav-cta {
+        padding: 10px 20px;
+        border-radius: 10px;
+        background: rgba(68, 61, 255, 0.18);
+        border: 1px solid rgba(0, 225, 255, 0.4);
+        color: var(--text-main);
+        font-weight: 700;
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .nav-cta:hover {
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        box-shadow: 0 0 22px rgba(0, 225, 255, 0.4);
+        transform: translateY(-1px);
+    }
+
+    section {
+        padding: 130px 6vw 90px;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+        z-index: 2;
+    }
+
+    #projects {
+        min-height: auto;
+        padding-top: 110px;
+        padding-bottom: 110px;
+    }
+
+    #component {
+        min-height: 75vh;
+        padding-top: 80px;
+        padding-bottom: 100px;
+    }
+
+    .parallax-layer {
+        transition: transform 0.1s ease-out;
+        width: 100%;
+    }
+
+    .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: rgba(68, 61, 255, 0.15);
+        border: 1px solid rgba(0, 225, 255, 0.3);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--secondary);
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        margin-bottom: 24px;
+        width: fit-content;
+    }
+
+    .eyebrow-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--success);
+        box-shadow: 0 0 10px var(--success);
+        animation: pulseDot 1.8s infinite;
+    }
+
+    @keyframes pulseDot {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.35); opacity: 0.65; }
+    }
+
+    h1, h2, h3 {
+        text-transform: uppercase;
+    }
+
+    .hero-title {
+        font-size: clamp(2.4rem, 5.2vw, 4.8rem);
+        font-weight: 900;
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+        background: linear-gradient(100deg, #ffffff 20%, #8be9ff 65%, #5b55ff 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin-bottom: 22px;
+        max-width: 820px;
+    }
+
+    .hero-subtitle {
+        font-size: clamp(1.02rem, 1.35vw, 1.25rem);
+        line-height: 1.65;
+        color: var(--text-muted);
+        max-width: 640px;
+        margin-bottom: 36px;
+    }
+
+    .hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: center;
+    }
+
+    .btn {
+        padding: 16px 34px;
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: var(--text-main);
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        border: none;
+        border-radius: 14px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        box-shadow: 0 10px 30px rgba(68, 61, 255, 0.35);
+    }
+
+    .btn:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 14px 36px rgba(0, 225, 255, 0.45);
+    }
+
+    .btn-ghost {
+        padding: 15px 28px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: var(--text-main);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        text-decoration: none;
+        transition: all 0.22s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .btn-ghost:hover {
+        border-color: var(--secondary);
+        background: rgba(0, 225, 255, 0.08);
+        transform: translateY(-2px);
+    }
+
+    .stats-container {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(160px, 1fr));
+        gap: 20px;
+        background: var(--bg-panel);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--border-subtle);
+        padding: 32px 36px;
+        border-radius: 20px;
+        margin-top: 56px;
+        max-width: 780px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-item {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding-left: 16px;
+        border-left: 2px solid rgba(0, 225, 255, 0.35);
+    }
+
+    .stat-value-row {
+        display: flex;
+        align-items: baseline;
+    }
+
+    .stat-number {
+        font-size: clamp(2rem, 3vw, 2.75rem);
+        font-weight: 900;
+        background: linear-gradient(90deg, #fff, var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        line-height: 1.1;
+    }
+
+    .stat-plus {
+        font-size: 1.8rem;
+        font-weight: 900;
+        color: var(--accent);
+        margin-left: 3px;
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-top: 6px;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 20px;
+        margin-bottom: 42px;
+    }
+
+    .section-title {
+        font-size: clamp(1.9rem, 3.4vw, 3rem);
+        font-weight: 900;
+        letter-spacing: -0.01em;
+    }
+
+    .section-title span {
+        background: linear-gradient(90deg, var(--secondary), var(--primary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .section-desc {
+        color: var(--text-muted);
+        max-width: 520px;
+        font-size: 0.98rem;
+        line-height: 1.55;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 28px;
+        width: 100%;
+    }
+
+    .card {
+        background: var(--bg-panel);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--border-subtle);
+        border-radius: 22px;
+        padding: 22px;
+        transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.3s, box-shadow 0.3s;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(0, 225, 255, 0.14), transparent 70%);
+        opacity: 0;
+        transition: opacity 0.3s;
+        pointer-events: none;
+    }
+
+    .card:hover {
+        transform: translateY(-8px);
+        border-color: var(--border-glow);
+        box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6), 0 0 30px rgba(68, 61, 255, 0.22);
+    }
+
+    .card:hover::after {
+        opacity: 1;
+    }
+
+    .gallery-box {
+        position: relative;
+        border-radius: 14px;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        background: #070814;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        margin-bottom: 12px;
+        cursor: zoom-in;
+    }
+
+    .gallery-main-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        transition: transform 0.45s ease, opacity 0.25s ease;
+    }
+
+    .gallery-box:hover .gallery-main-img {
+        transform: scale(1.04);
+    }
+
+    .gallery-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        padding: 5px 11px;
+        border-radius: 8px;
+        background: rgba(4, 4, 12, 0.78);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        pointer-events: none;
+    }
+
+    .gallery-zoom-hint {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: rgba(4, 4, 12, 0.78);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 0.9rem;
+        transition: background 0.2s, transform 0.2s;
+        pointer-events: none;
+    }
+
+    .gallery-box:hover .gallery-zoom-hint {
+        background: var(--primary);
+        transform: scale(1.08);
+    }
+
+    .gallery-counter {
+        position: absolute;
+        bottom: 10px;
+        right: 12px;
+        padding: 3px 9px;
+        border-radius: 6px;
+        background: rgba(4, 4, 12, 0.82);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #fff;
+        pointer-events: none;
+    }
+
+    .gallery-thumbs {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        margin-bottom: 16px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(0, 225, 255, 0.35) transparent;
+    }
+
+    .gallery-thumbs::-webkit-scrollbar {
+        height: 4px;
+    }
+
+    .gallery-thumbs::-webkit-scrollbar-thumb {
+        background: rgba(0, 225, 255, 0.35);
+        border-radius: 999px;
+    }
+
+    .thumb-btn {
+        flex: 0 0 74px;
+        border: 2px solid transparent;
+        border-radius: 9px;
+        overflow: hidden;
+        aspect-ratio: 16 / 9;
+        background: #08091a;
+        cursor: pointer;
+        padding: 0;
+        opacity: 0.6;
+        transition: all 0.2s ease;
+    }
+
+    .thumb-btn:hover {
+        opacity: 0.95;
+    }
+
+    .thumb-btn.active {
+        border-color: var(--secondary);
+        opacity: 1;
+        box-shadow: 0 0 12px rgba(0, 225, 255, 0.4);
+    }
+
+    .thumb-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .card-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .card h3 {
+        font-size: 1.42rem;
+        font-weight: 900;
+        letter-spacing: 0.5px;
+        color: #fff;
+    }
+
+    .platform-pill {
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: rgba(0, 255, 157, 0.12);
+        border: 1px solid rgba(0, 255, 157, 0.32);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        color: var(--success);
+        white-space: nowrap;
+        font-weight: 700;
+    }
+
+    .card p {
+        color: var(--text-muted);
+        font-size: 0.93rem;
+        line-height: 1.58;
+        margin-bottom: 22px;
+        flex-grow: 1;
+    }
+
+    .card-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: auto;
+    }
+
+    .play-store-btn {
+        flex: 1;
+        padding: 13px 18px;
+        border-radius: 12px;
+        border: none;
+        background: linear-gradient(135deg, var(--primary), var(--secondary));
+        color: #fff;
+        font-weight: 800;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .play-store-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 225, 255, 0.42);
+    }
+
+    .community-box {
+        background: linear-gradient(135deg, rgba(13, 14, 32, 0.9), rgba(68, 61, 255, 0.16));
+        border: 1px solid rgba(0, 225, 255, 0.25);
+        border-radius: 26px;
+        padding: 54px 5vw;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 36px;
+        backdrop-filter: blur(18px);
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .community-info {
+        max-width: 560px;
+    }
+
+    .community-info h2 {
+        font-size: clamp(1.8rem, 3vw, 2.6rem);
+        font-weight: 900;
+        margin-bottom: 14px;
+    }
+
+    .community-info p {
+        color: var(--text-muted);
+        font-size: 1rem;
+        line-height: 1.6;
+    }
+
+    .parallelogram-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        perspective: 1000px;
+    }
+
+    .parallelogram {
+        width: 340px;
+        height: 104px;
+        background: linear-gradient(120deg, rgba(68, 61, 255, 0.95), rgba(0, 225, 255, 0.9), rgba(255, 0, 122, 0.9), rgba(68, 61, 255, 0.95));
+        background-size: 300% 300%;
+        transform: skewX(-18deg);
+        border-radius: 14px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+        cursor: pointer;
+        box-shadow: 0 14px 36px rgba(0, 225, 255, 0.28);
+        transition: transform 0.12s ease-out;
+        animation: gradientFlow 6s ease infinite;
+    }
+
+    @keyframes gradientFlow {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+
+    .parallelogram::before {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        background: linear-gradient(120deg, var(--primary), var(--secondary), var(--accent));
+        z-index: -1;
+        border-radius: 16px;
+        filter: blur(16px);
+        opacity: 0.45;
+        transition: opacity 0.3s;
+    }
+
+    .parallelogram:hover::before {
+        opacity: 0.95;
+    }
+
+    .parallelogram-content {
+        transform: skewX(18deg);
+        font-size: 1.35rem;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-main);
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    footer {
+        position: relative;
+        z-index: 2;
+        padding: 36px 6vw;
+        border-top: 1px solid var(--border-subtle);
+        background: rgba(4, 4, 12, 0.85);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        color: var(--text-muted);
+        font-size: 0.88rem;
+    }
+
+    footer a {
+        color: var(--secondary);
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .reveal {
+        opacity: 0;
+        transform: translateY(36px);
+        transition: opacity 0.75s ease-out, transform 0.75s ease-out;
+    }
+
+    .reveal.active {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    #lightbox {
+        position: fixed;
+        inset: 0;
+        background: rgba(3, 4, 12, 0.94);
+        backdrop-filter: blur(14px);
+        z-index: 15000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+    }
+
+    #lightbox.open {
+        opacity: 1;
+        pointer-events: all;
+    }
+
+    .lightbox-inner {
+        position: relative;
+        max-width: 1080px;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .lightbox-img {
+        max-width: 100%;
+        max-height: 76vh;
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border-radius: 16px;
+        border: 1px solid rgba(0, 225, 255, 0.4);
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.8);
+        background: #070814;
+    }
+
+    .lightbox-bar {
+        width: 100%;
+        max-width: 820px;
+        margin-top: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .lightbox-caption {
+        font-weight: 700;
+        font-size: 1rem;
+        color: #fff;
+    }
+
+    .lightbox-controls {
+        display: flex;
+        gap: 10px;
+    }
+
+    .lb-btn {
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .lb-btn:hover {
+        background: var(--primary);
+    }
+
+    #game-transition {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(circle at center, #080a1f 0%, #020206 100%);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        gap: 14px;
+        z-index: 20000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+    }
+
+    #game-transition.active {
+        opacity: 1;
+        pointer-events: all;
+    }
+
+    .glitch-text {
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        font-weight: 900;
+        color: var(--secondary);
+        text-shadow: 2px 0 var(--accent), -2px 0 var(--primary);
+        animation: glitch 0.14s infinite alternate;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+    }
+
+    .transition-sub {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+    }
+
+    @keyframes glitch {
+        from { transform: translateX(-2px); }
+        to { transform: translateX(2px); }
+    }
+
+    .scanlines {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.03) 0px,
+            rgba(255, 255, 255, 0.03) 1px,
+            transparent 2px,
+            transparent 4px
+        );
+        pointer-events: none;
+    }
+
+    @media (max-width: 960px) {
         #cube-container {
-            position: fixed;
-            top: 48%;
-            right: 8%;
-            width: 220px;
-            height: 220px;
-            transform: translateY(-50%);
-            perspective: 1100px;
-            z-index: 1;
-            pointer-events: none;
-            opacity: 0.75;
+            opacity: 0.28;
+            right: -30px;
+            top: 22%;
         }
-
-        @media (max-width: 1024px) {
-            #cube-container {
-                right: -40px;
-                top: 28%;
-                width: 150px;
-                height: 150px;
-                opacity: 0.35;
-            }
+        .nav-links {
+            display: none;
         }
+    }
 
-        .cube {
-            width: 100%;
-            height: 100%;
-            position: relative;
-            transform-style: preserve-3d;
-            transition: transform 0.08s linear;
+    @media (max-width: 640px) {
+        section {
+            padding: 110px 5vw 70px;
         }
-
-        .cube-face {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            background: rgba(11, 11, 24, 0.55);
-            border: 1.5px solid rgba(0, 212, 255, 0.45);
-            box-shadow: 0 0 25px rgba(58, 53, 255, 0.35) inset, 0 0 15px rgba(0, 212, 255, 0.15);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: 'JetBrains Mono', monospace;
-            font-weight: 800;
-            font-size: 1.6rem;
-            letter-spacing: 2px;
-            color: rgba(255, 255, 255, 0.25);
-            backdrop-filter: blur(6px);
-            border-radius: 14px;
+        .stats-container {
+            grid-template-columns: 1fr;
+            padding: 24px;
         }
-
-        .face-front  { transform: rotateY(0deg) translateZ(110px); }
-        .face-back   { transform: rotateY(180deg) translateZ(110px); }
-        .face-right  { transform: rotateY(90deg) translateZ(110px); }
-        .face-left   { transform: rotateY(-90deg) translateZ(110px); }
-        .face-top    { transform: rotateX(90deg) translateZ(110px); }
-        .face-bottom { transform: rotateX(-90deg) translateZ(110px); }
-
-        @media (max-width: 1024px) {
-            .face-front  { transform: rotateY(0deg) translateZ(75px); }
-            .face-back   { transform: rotateY(180deg) translateZ(75px); }
-            .face-right  { transform: rotateY(90deg) translateZ(75px); }
-            .face-left   { transform: rotateY(-90deg) translateZ(75px); }
-            .face-top    { transform: rotateX(90deg) translateZ(75px); }
-            .face-bottom { transform: rotateX(-90deg) translateZ(75px); }
+        .grid {
+            grid-template-columns: 1fr;
         }
-
-        /* ===== СТЕКЛЯННЫЕ КАРТОЧКИ И СВЕЧЕНИЕ ===== */
-        .glass-card {
-            background: linear-gradient(145deg, rgba(16, 16, 36, 0.78), rgba(8, 8, 20, 0.92));
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            position: relative;
-            overflow: hidden;
-            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+        .parallelogram {
+            width: 270px;
+            height: 86px;
         }
-
-        .glass-card::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(500px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(0, 212, 255, 0.14), transparent 70%);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
+        .parallelogram-content {
+            font-size: 1.05rem;
         }
-
-        .glass-card:hover {
-            transform: translateY(-6px);
-            border-color: rgba(0, 212, 255, 0.45);
-            box-shadow: 0 20px 50px -15px rgba(58, 53, 255, 0.35);
-        }
-
-        .glass-card:hover::after {
-            opacity: 1;
-        }
-
-        /* ===== НЕОНОВАЯ КНОПКА ===== */
-        .neon-btn {
-            background: linear-gradient(135deg, #3A35FF 0%, #00D4FF 100%);
-            position: relative;
-            overflow: hidden;
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
-        }
-
-        .neon-btn::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
-            transition: left 0.5s ease;
-        }
-
-        .neon-btn:hover {
-            transform: translateY(-2px) scale(1.02);
-            box-shadow: 0 0 32px rgba(0, 212, 255, 0.55);
-        }
-
-        .neon-btn:hover::before {
-            left: 100%;
-        }
-
-        /* ===== ПАРАЛЛЕЛОГРАММ TELEGRAM ===== */
-        .parallelogram-banner {
-            background: linear-gradient(120deg, rgba(58, 53, 255, 0.85), rgba(0, 212, 255, 0.85), rgba(255, 0, 122, 0.85), rgba(58, 53, 255, 0.85));
-            background-size: 300% 300%;
-            animation: gradientFlow 7s ease infinite;
-            transform: skewX(-12deg);
-            transition: transform 0.15s ease-out, box-shadow 0.3s ease;
-        }
-
-        @media (max-width: 640px) {
-            .parallelogram-banner {
-                transform: skewX(-5deg);
-            }
-        }
-
-        .parallelogram-inner {
-            transform: skewX(12deg);
-        }
-
-        @media (max-width: 640px) {
-            .parallelogram-inner {
-                transform: skewX(5deg);
-            }
-        }
-
-        @keyframes gradientFlow {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        /* ===== REVEAL АНИМАЦИЯ ===== */
-        .reveal {
-            opacity: 0;
-            transform: translateY(32px);
-            transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        .reveal.active {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        /* ===== ГЕЙМЕРСКИЙ ОВЕРЛЕЙ ПЕРЕХОДА ===== */
-        #game-transition {
-            position: fixed;
-            inset: 0;
-            background: radial-gradient(circle at center, #080818 0%, #020205 100%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            flex-direction: column;
-            z-index: 20000;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.35s ease;
-        }
-
-        #game-transition.active {
-            opacity: 1;
-            pointer-events: all;
-        }
-
-        .glitch-text {
-            font-weight: 900;
-            color: #00D4FF;
-            text-shadow: 3px 0 #FF007A, -3px 0 #3A35FF;
-            animation: glitch 0.14s infinite alternate;
-            letter-spacing: 5px;
-        }
-
-        @keyframes glitch {
-            from { transform: translateX(-2px) skewX(-2deg); }
-            to { transform: translateX(2px) skewX(2deg); }
-        }
-
-        .scanlines {
-            position: absolute;
-            inset: 0;
-            background: repeating-linear-gradient(
-                to bottom,
-                rgba(255, 255, 255, 0.03) 0px,
-                rgba(255, 255, 255, 0.03) 1px,
-                transparent 2px,
-                transparent 4px
-            );
-            pointer-events: none;
-        }
-
-        /* Миниатюры скриншотов */
-        .thumb-btn.active-thumb {
-            border-color: #00D4FF;
-            box-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
-            transform: scale(1.04);
-        }
-    </style>
+    }
+</style>
 </head>
-<body class="antialiased selection:bg-secondary selection:text-dark">
+<body>
 
-    <!-- Фоновые эффекты -->
-    <div class="bg-grid-pattern"></div>
-    <div class="ambient-orb w-[520px] h-[520px] bg-primary -top-32 -left-32"></div>
-    <div class="ambient-orb w-[460px] h-[460px] bg-accent bottom-10 right-0 opacity-25"></div>
-    <div class="ambient-orb w-[400px] h-[400px] bg-secondary top-1/2 left-1/3 opacity-20"></div>
+<div class="bg-grid"></div>
+<div class="ambient-orb orb-1"></div>
+<div class="ambient-orb orb-2"></div>
+<canvas id="bg-canvas"></canvas>
+<canvas id="click-canvas"></canvas>
 
-    <canvas id="bg-canvas"></canvas>
-    <canvas id="click-canvas"></canvas>
+<div id="cube-container">
+    <div class="cube" id="cube">
+        <div class="cube-face face-front">IG</div>
+        <div class="cube-face face-back">PLAY</div>
+        <div class="cube-face face-right">UNITY</div>
+        <div class="cube-face face-left">DEV</div>
+        <div class="cube-face face-top">3D</div>
+        <div class="cube-face face-bottom">GAME</div>
+    </div>
+</div>
 
-    <!-- 3D Куб -->
-    <div id="cube-container" aria-hidden="true">
-        <div class="cube" id="cube">
-            <div class="cube-face face-front">IG</div>
-            <div class="cube-face face-back">UNITY</div>
-            <div class="cube-face face-right">DEV</div>
-            <div class="cube-face face-left">C#</div>
-            <div class="cube-face face-top">PLAY</div>
-            <div class="cube-face face-bottom">3D</div>
+<nav>
+    <a href="#about" class="brand">
+        <div class="brand-logo-wrap">
+            <div class="brand-logo-inner">
+                <img src="изображение.png" alt="Inovare Games" onerror="this.remove(); this.parentElement.textContent='IG';">
+            </div>
         </div>
+        <div class="brand-text">
+            <span class="brand-title">Inovare Games</span>
+            <span class="brand-tag">Indie Game Studio</span>
+        </div>
+    </a>
+
+    <div class="nav-links">
+        <a href="#about" class="interactive-btn">Главная</a>
+        <a href="#projects" class="interactive-btn">Наши игры</a>
+        <a href="#component" class="interactive-btn">Сообщество</a>
     </div>
 
-    <!-- Навигация -->
-    <header class="fixed top-0 inset-x-0 z-50 bg-[#04040a]/80 backdrop-blur-xl border-b border-white/10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between">
-            <!-- Логотип -->
-            <a href="#about" class="flex items-center gap-3.5 group interactive-btn">
-                <div class="relative w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-secondary p-[2px] shadow-lg shadow-primary/30 group-hover:shadow-secondary/50 transition-all">
-                    <div class="w-full h-full bg-dark rounded-[10px] flex items-center justify-center overflow-hidden">
-                        <img src="изображение.png" alt="Inovare Games" class="w-full h-full object-cover"
-                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                        <span class="hidden w-full h-full items-center justify-center font-mono font-black text-base bg-gradient-to-r from-white to-secondary bg-clip-text text-transparent">IG</span>
-                    </div>
-                </div>
-                <div>
-                    <span class="block font-black text-lg sm:text-xl tracking-wider uppercase text-white group-hover:text-secondary transition-colors">Inovare Games</span>
-                    <span class="block font-mono text-[10px] uppercase tracking-[0.2em] text-secondary/80">Indie Game Studio</span>
-                </div>
+    <button class="nav-cta interactive-btn" data-link="https://play.google.com/store/apps/dev?id=6087215676671729050">
+        <span>▶</span> Google Play
+    </button>
+</nav>
+
+<section id="about">
+    <div class="parallax-layer" data-speed="0.14">
+        <div class="eyebrow reveal">
+            <span class="eyebrow-dot"></span>
+            Белорусская инди-студия разработки
+        </div>
+        <h1 class="hero-title reveal">Разработка игр,<br>в которые хотят играть</h1>
+        <p class="hero-subtitle reveal">
+            Создаём атмосферные хорроры, мемные квесты и залипательные аркады для Android:
+            <strong>«Мурино»</strong>, <strong>«Село Молочное»</strong> и <strong>«Газон»</strong>.
+            Делаем смелые идеи и всё то, чего ждёте именно вы!
+        </p>
+
+        <div class="hero-actions reveal">
+            <button class="btn interactive-btn" data-link="https://play.google.com/store/apps/dev?id=6087215676671729050">
+                <span>▶</span> Профиль разработчика
+            </button>
+            <a href="#projects" class="btn-ghost interactive-btn">
+                Смотреть игры ↓
             </a>
-
-            <!-- Навигационные ссылки (Десктоп) -->
-            <nav class="hidden md:flex items-center gap-8 text-sm font-bold uppercase tracking-wider text-gray-300">
-                <a href="#about" class="hover:text-secondary transition-colors interactive-btn">Главная</a>
-                <a href="#projects" class="hover:text-secondary transition-colors interactive-btn">Наши игры</a>
-                <a href="#community" class="hover:text-secondary transition-colors interactive-btn">Сообщество</a>
-            </nav>
-
-            <!-- Кнопка Google Play в шапке -->
-            <div class="flex items-center gap-3">
-                <button data-link="https://play.google.com/store/apps/dev?id=6087215676671729050"
-                        class="interactive-btn px-4 sm:px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-secondary/40 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white flex items-center gap-2 transition-all hover:shadow-[0_0_20px_rgba(0,212,255,0.3)]">
-                    <svg class="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-                    </svg>
-                    <span>Google Play</span>
-                </button>
-            </div>
         </div>
-    </header>
 
-    <main class="relative z-10">
-
-        <!-- ===== HERO СЕКЦИЯ ===== -->
-        <section id="about" class="min-h-screen pt-32 pb-20 px-4 sm:px-8 flex items-center">
-            <div class="max-w-7xl mx-auto w-full">
-                <div class="max-w-3xl">
-                    <!-- Бейдж -->
-                    <div class="reveal inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-primary/15 border border-primary/40 mb-6">
-                        <span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span>
-                        <span class="font-mono text-xs font-bold uppercase tracking-widest text-secondary">Белорусский инди-геймдев • Unity</span>
-                    </div>
-
-                    <!-- Заголовок -->
-                    <h1 class="reveal text-4xl sm:text-6xl lg:text-7xl font-black uppercase leading-[1.06] tracking-tight mb-6">
-                        <span class="bg-gradient-to-r from-white via-white to-secondary bg-clip-text text-transparent">Разработка игр,</span><br>
-                        <span class="bg-gradient-to-r from-secondary via-primary to-accent bg-clip-text text-transparent">в которые хотят играть</span>
-                    </h1>
-
-                    <!-- Подзаголовок -->
-                    <p class="reveal text-base sm:text-xl text-gray-300/90 leading-relaxed mb-9 max-w-2xl font-medium">
-                        Молодой белорусский разработчик, создавший <span class="text-white font-bold">«Мурино»</span>, <span class="text-white font-bold">«Село Молочное»</span> и <span class="text-white font-bold">«Газон»</span>. Делаем смелые мобильные игры, атмосферные хорроры, мемные квесты и всё то, чего ждёте именно вы!
-                    </p>
-
-                    <!-- Кнопки действий -->
-                    <div class="reveal flex flex-wrap items-center gap-4 mb-16">
-                        <button data-link="https://play.google.com/store/apps/dev?id=6087215676671729050"
-                                class="neon-btn interactive-btn px-7 sm:px-9 py-4 rounded-2xl font-extrabold text-sm sm:text-base uppercase tracking-wider text-white flex items-center gap-3 shadow-xl">
-                            <span>Профиль разработчика</span>
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
-                            </svg>
-                        </button>
-
-                        <a href="#projects"
-                           class="interactive-btn px-7 sm:px-8 py-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 font-bold text-sm sm:text-base uppercase tracking-wider text-white transition-all">
-                            Смотреть игры
-                        </a>
-                    </div>
+        <div class="stats-container reveal">
+            <div class="stat-item">
+                <div class="stat-value-row">
+                    <div class="stat-number" data-target="99.9">0</div>
+                    <span class="stat-plus">%</span>
                 </div>
-
-                <!-- Блок статистики -->
-                <div class="stats-container reveal grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl">
-                    <div class="glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
-                        <div class="font-mono text-xs uppercase tracking-widest text-gray-400 mb-2">Стабильность билдов</div>
-                        <div class="flex items-baseline gap-1">
-                            <span class="stat-number text-4xl sm:text-5xl font-black bg-gradient-to-r from-white to-secondary bg-clip-text text-transparent" data-target="99.9">0</span>
-                            <span class="text-2xl sm:text-3xl font-black text-secondary">%</span>
-                        </div>
-                        <div class="text-xs text-gray-400 mt-2">Успешных запусков на Android</div>
-                    </div>
-
-                    <div class="glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
-                        <div class="font-mono text-xs uppercase tracking-widest text-gray-400 mb-2">Аудитория студии</div>
-                        <div class="flex items-baseline gap-1">
-                            <span class="stat-number text-4xl sm:text-5xl font-black bg-gradient-to-r from-white to-secondary bg-clip-text text-transparent" data-target="20,000">0</span>
-                            <span class="text-2xl sm:text-3xl font-black text-accent">+</span>
-                        </div>
-                        <div class="text-xs text-gray-400 mt-2">Активных игроков в Google Play</div>
-                    </div>
-
-                    <div class="glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
-                        <div class="font-mono text-xs uppercase tracking-widest text-gray-400 mb-2">Портфолио</div>
-                        <div class="flex items-baseline gap-1">
-                            <span class="stat-number text-4xl sm:text-5xl font-black bg-gradient-to-r from-white to-secondary bg-clip-text text-transparent" data-target="7">0</span>
-                            <span class="text-lg font-bold text-primary uppercase ml-1">игр</span>
-                        </div>
-                        <div class="text-xs text-gray-400 mt-2">Выпущенных проектов</div>
-                    </div>
+                <div class="stat-label">Успешных запусков</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value-row">
+                    <div class="stat-number" data-target="20,000">0</div>
+                    <span class="stat-plus">+</span>
                 </div>
+                <div class="stat-label">Активных игроков</div>
             </div>
-        </section>
-
-        <!-- ===== СЕКЦИЯ ИГР И СКРИНШОТОВ ===== -->
-        <section id="projects" class="py-24 px-4 sm:px-8">
-            <div class="max-w-7xl mx-auto">
-                <!-- Заголовок секции -->
-                <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6 reveal">
-                    <div>
-                        <div class="font-mono text-xs font-bold uppercase tracking-[0.25em] text-secondary mb-3">// Google Play Showcase</div>
-                        <h2 class="text-3xl sm:text-5xl font-black uppercase tracking-tight">
-                            Главные <span class="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">проекты</span>
-                        </h2>
-                    </div>
-                    <p class="text-sm sm:text-base text-gray-400 max-w-md">
-                        Переключайте скриншоты прямо в карточках, открывайте кадры во весь экран и переходите на страницу игры в Play Маркете.
-                    </p>
+            <div class="stat-item">
+                <div class="stat-value-row">
+                    <div class="stat-number" data-target="7">0</div>
                 </div>
-
-                <!-- Сетка из 3 игр: Мурино, Село Молочное, Газон -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
-                    <!-- ==================== КАРТОЧКА 1: МУРИНО ==================== -->
-                    <article class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between reveal group">
-                        <div>
-                            <!-- Галерея скриншотов -->
-                            <div class="relative rounded-2xl overflow-hidden bg-black/60 border border-white/10 aspect-[16/10] mb-4">
-                                <img id="preview-murino"
-                                     src=""
-                                     alt="Скриншот игры Мурино"
-                                     class="w-full h-full object-cover transition-all duration-500 group-hover:scale-105 cursor-zoom-in"
-                                     onclick="openLightbox('murino')">
-
-                                <!-- Бейдж жанра -->
-                                <div class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-accent/40 font-mono text-[11px] font-bold uppercase tracking-wider text-accent">
-                                    Хоррор / Экшен
-                                </div>
-
-                                <!-- Кнопка увеличения -->
-                                <button type="button" onclick="openLightbox('murino')" title="Открыть скриншот"
-                                        class="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/70 hover:bg-secondary hover:text-dark text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"/>
-                                    </svg>
-                                </button>
-
-                                <!-- Счётчик кадров -->
-                                <div id="counter-murino" class="absolute bottom-2.5 right-3 px-2.5 py-0.5 rounded-md bg-black/75 font-mono text-[11px] text-gray-300 border border-white/10">
-                                    1 / 3
-                                </div>
-                            </div>
-
-                            <!-- Миниатюры скриншотов из Play Market -->
-                            <div class="grid grid-cols-3 gap-2.5 mb-6" id="thumbs-murino"></div>
-
-                            <!-- Название и описание -->
-                            <div class="flex items-center justify-between gap-2 mb-2.5">
-                                <h3 class="text-2xl font-black uppercase tracking-wide text-white group-hover:text-secondary transition-colors">Мурино</h3>
-                                <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-white/5 text-gray-300 border border-white/10">Android</span>
-                            </div>
-                            <p class="text-sm text-gray-300/90 leading-relaxed mb-6">
-                                Хоррор-экшен с атмосферой отчаяния и потерянности в бесконечных панельках, но с надеждой на будущее. Исследуй мрачные подъезды и выживи.
-                            </p>
-                        </div>
-
-                        <!-- Кнопка Google Play -->
-                        <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.Murino"
-                                class="neon-btn interactive-btn w-full py-3.5 px-5 rounded-xl font-extrabold text-sm uppercase tracking-wider text-white flex items-center justify-center gap-2.5">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-                            </svg>
-                            <span>Скачать в Play Маркете</span>
-                        </button>
-                    </article>
-
-                    <!-- ==================== КАРТОЧКА 2: СЕЛО МОЛОЧНОЕ ==================== -->
-                    <article class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between reveal group">
-                        <div>
-                            <!-- Галерея скриншотов -->
-                            <div class="relative rounded-2xl overflow-hidden bg-black/60 border border-white/10 aspect-[16/10] mb-4">
-                                <img id="preview-selo"
-                                     src=""
-                                     alt="Скриншот игры Село Молочное"
-                                     class="w-full h-full object-cover transition-all duration-500 group-hover:scale-105 cursor-zoom-in"
-                                     onclick="openLightbox('selo')">
-
-                                <!-- Бейдж жанра -->
-                                <div class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-secondary/40 font-mono text-[11px] font-bold uppercase tracking-wider text-secondary">
-                                    Квест / Survival
-                                </div>
-
-                                <!-- Кнопка увеличения -->
-                                <button type="button" onclick="openLightbox('selo')" title="Открыть скриншот"
-                                        class="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/70 hover:bg-secondary hover:text-dark text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"/>
-                                    </svg>
-                                </button>
-
-                                <!-- Счётчик кадров -->
-                                <div id="counter-selo" class="absolute bottom-2.5 right-3 px-2.5 py-0.5 rounded-md bg-black/75 font-mono text-[11px] text-gray-300 border border-white/10">
-                                    1 / 3
-                                </div>
-                            </div>
-
-                            <!-- Миниатюры скриншотов из Play Market -->
-                            <div class="grid grid-cols-3 gap-2.5 mb-6" id="thumbs-selo"></div>
-
-                            <!-- Название и описание -->
-                            <div class="flex items-center justify-between gap-2 mb-2.5">
-                                <h3 class="text-2xl font-black uppercase tracking-wide text-white group-hover:text-secondary transition-colors">Село Молочное</h3>
-                                <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-white/5 text-gray-300 border border-white/10">Android</span>
-                            </div>
-                            <p class="text-sm text-gray-300/90 leading-relaxed mb-6">
-                                Квест-survival с нелинейным сюжетом и динамическими событиями, с вашими любимыми героями мемов. Выполняй задания и раскрой тайны деревни!
-                            </p>
-                        </div>
-
-                        <!-- Кнопка Google Play -->
-                        <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.CeloMolochnoe"
-                                class="neon-btn interactive-btn w-full py-3.5 px-5 rounded-xl font-extrabold text-sm uppercase tracking-wider text-white flex items-center justify-center gap-2.5">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-                            </svg>
-                            <span>Скачать в Play Маркете</span>
-                        </button>
-                    </article>
-
-                    <!-- ==================== КАРТОЧКА 3: ГАЗОН ==================== -->
-                    <article class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between reveal group">
-                        <div>
-                            <!-- Галерея скриншотов -->
-                            <div class="relative rounded-2xl overflow-hidden bg-black/60 border border-white/10 aspect-[16/10] mb-4">
-                                <img id="preview-gazon"
-                                     src=""
-                                     alt="Скриншот игры Газон"
-                                     class="w-full h-full object-cover transition-all duration-500 group-hover:scale-105 cursor-zoom-in"
-                                     onclick="openLightbox('gazon')">
-
-                                <!-- Бейдж жанра -->
-                                <div class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-emerald-400/40 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                                    Аркада / Симулятор
-                                </div>
-
-                                <!-- Кнопка увеличения -->
-                                <button type="button" onclick="openLightbox('gazon')" title="Открыть скриншот"
-                                        class="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/70 hover:bg-secondary hover:text-dark text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-colors">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"/>
-                                    </svg>
-                                </button>
-
-                                <!-- Счётчик кадров -->
-                                <div id="counter-gazon" class="absolute bottom-2.5 right-3 px-2.5 py-0.5 rounded-md bg-black/75 font-mono text-[11px] text-gray-300 border border-white/10">
-                                    1 / 3
-                                </div>
-                            </div>
-
-                            <!-- Миниатюры скриншотов из Play Market -->
-                            <div class="grid grid-cols-3 gap-2.5 mb-6" id="thumbs-gazon"></div>
-
-                            <!-- Название и описание -->
-                            <div class="flex items-center justify-between gap-2 mb-2.5">
-                                <h3 class="text-2xl font-black uppercase tracking-wide text-white group-hover:text-secondary transition-colors">Газон</h3>
-                                <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-white/5 text-gray-300 border border-white/10">Android</span>
-                            </div>
-                            <p class="text-sm text-gray-300/90 leading-relaxed mb-6">
-                                Залипательный симулятор стрижки газона: прокачивай газонокосилку, открывай новые участки, собирай ресурсы и наводи идеальный порядок!
-                            </p>
-                        </div>
-
-                        <!-- Кнопка Google Play -->
-                        <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.gazon"
-                                class="neon-btn interactive-btn w-full py-3.5 px-5 rounded-xl font-extrabold text-sm uppercase tracking-wider text-white flex items-center justify-center gap-2.5">
-                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
-                            </svg>
-                            <span>Скачать в Play Маркете</span>
-                        </button>
-                    </article>
-
-                </div>
-            </div>
-        </section>
-
-        <!-- ===== СЕКЦИЯ СООБЩЕСТВА ===== -->
-        <section id="community" class="py-24 px-4 sm:px-8">
-            <div class="max-w-7xl mx-auto">
-                <div class="glass-card rounded-3xl p-8 sm:p-14 border border-primary/30 relative overflow-hidden reveal">
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                        <div class="lg:col-span-7">
-                            <div class="font-mono text-xs font-bold uppercase tracking-[0.25em] text-accent mb-3">// Telegram Community</div>
-                            <h2 class="text-3xl sm:text-5xl font-black uppercase tracking-tight mb-4">
-                                Стань частью <span class="bg-gradient-to-r from-secondary to-accent bg-clip-text text-transparent">Inovare Games</span>
-                            </h2>
-                            <p class="text-gray-300 text-base sm:text-lg leading-relaxed max-w-xl">
-                                Эксклюзивные кадры разработки новых обновлений, голосования за следующие игры, мемы от комьюнити и прямое общение с разработчиком.
-                            </p>
-                        </div>
-
-                        <div class="lg:col-span-5 flex justify-start lg:justify-end">
-                            <div id="shimmerElement"
-                                 data-link="https://t.me/+CCf1fwMjUtA1YzAy"
-                                 class="parallelogram-banner interactive-btn cursor-pointer w-full sm:w-[380px] h-28 rounded-2xl flex items-center justify-center shadow-[0_15px_40px_rgba(0,212,255,0.3)] px-6">
-                                <div class="parallelogram-inner flex items-center gap-4 text-white">
-                                    <div class="w-12 h-12 rounded-xl bg-black/25 backdrop-blur-md flex items-center justify-center">
-                                        <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <div class="font-mono text-[11px] uppercase tracking-widest opacity-85">Официальный канал</div>
-                                        <div class="text-xl sm:text-2xl font-black uppercase tracking-wide">Сообщество IG</div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- ===== ФУТЕР ===== -->
-    <footer class="relative z-10 border-t border-white/10 bg-[#030308]/90 backdrop-blur-lg py-10 px-4 sm:px-8">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div class="flex items-center gap-3">
-                <span class="font-black uppercase tracking-wider text-white">Inovare Games</span>
-                <span class="text-gray-600">•</span>
-                <span class="text-xs text-gray-400">Разработка мобильных игр</span>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-center gap-6 text-xs font-bold uppercase tracking-wider text-gray-400">
-                <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.Murino" class="hover:text-secondary transition-colors interactive-btn">Мурино</button>
-                <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.CeloMolochnoe" class="hover:text-secondary transition-colors interactive-btn">Село Молочное</button>
-                <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.gazon" class="hover:text-secondary transition-colors interactive-btn">Газон</button>
-                <button data-link="https://t.me/+CCf1fwMjUtA1YzAy" class="hover:text-accent transition-colors interactive-btn">Telegram</button>
-            </div>
-        </div>
-    </footer>
-
-    <!-- ===== МОДАЛЬНОЕ ОКНО ПРОСМОТРА СКРИНШОТОВ (LIGHTBOX) ===== -->
-    <div id="lightbox-modal" class="fixed inset-0 z-[15000] bg-black/90 backdrop-blur-xl hidden items-center justify-center p-4 sm:p-8" onclick="closeLightbox(event)">
-        <div class="relative max-w-4xl w-full bg-[#0b0b18] border border-secondary/40 rounded-3xl p-4 sm:p-6 shadow-[0_0_60px_rgba(0,212,255,0.25)]" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between mb-4">
-                <div>
-                    <span id="lightbox-game-title" class="font-black uppercase text-lg sm:text-xl text-white"></span>
-                    <span id="lightbox-caption" class="block font-mono text-xs text-secondary"></span>
-                </div>
-                <button type="button" onclick="closeLightbox()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-accent text-white flex items-center justify-center transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                    </svg>
-                </button>
-            </div>
-
-            <div class="relative rounded-2xl overflow-hidden bg-black aspect-[16/10] border border-white/10">
-                <img id="lightbox-img" src="" alt="Просмотр скриншота" class="w-full h-full object-cover">
-
-                <!-- Стрелки переключения -->
-                <button type="button" onclick="stepLightbox(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 hover:bg-primary text-white flex items-center justify-center border border-white/20 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
-                    </svg>
-                </button>
-                <button type="button" onclick="stepLightbox(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 hover:bg-primary text-white flex items-center justify-center border border-white/20 transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
-                    </svg>
-                </button>
-            </div>
-
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
-                <span id="lightbox-counter" class="font-mono text-xs text-gray-400">Кадр 1 из 3</span>
-                <button id="lightbox-play-btn" data-link="" class="neon-btn interactive-btn px-6 py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider text-white">
-                    Открыть в Google Play →
-                </button>
+                <div class="stat-label">Выпущенных игр</div>
             </div>
         </div>
     </div>
+</section>
 
-    <!-- ===== ГЕЙМЕРСКИЙ ОВЕРЛЕЙ ПЕРЕХОДА ===== -->
-    <div id="game-transition">
-        <div class="scanlines"></div>
-        <div class="font-mono text-xs uppercase tracking-[0.35em] text-secondary mb-3 animate-pulse">INOVARE ENGINE // CONNECTING</div>
-        <div class="glitch-text text-3xl sm:text-5xl uppercase">ЗАГРУЗКА...</div>
+<section id="projects">
+    <div class="parallax-layer" data-speed="0.06">
+        <div class="section-header reveal">
+            <div>
+                <div class="eyebrow">Витрина Google Play</div>
+                <h2 class="section-title">Главные <span>проекты</span></h2>
+            </div>
+            <p class="section-desc">
+                Листайте реальные скриншоты из игр, открывайте кадры во весь экран и переходите на страницу игры в Play Маркете.
+            </p>
+        </div>
+
+        <div class="grid" id="games-grid"></div>
     </div>
+</section>
 
-    <script>
-        // =========================================================================
-        // 1. ГЕНЕРАТОР ВЫСОКОДЕТАЛИЗИРОВАННЫХ ИГРОВЫХ СКРИНШОТОВ (С ПОДДЕРЖКОЙ PLAY MARKET URL)
-        // =========================================================================
-        // Примечание: здесь сгенерированы стилизованные игровые кадры для каждой игры.
-        // Если вы захотите подставить прямые ссылки из Google Play (play-lh.googleusercontent.com/...),
-        // просто замените поле `url` в массиве ниже!
+<section id="component">
+    <div class="parallax-layer" data-speed="0.08">
+        <div class="community-box reveal">
+            <div class="community-info">
+                <div class="eyebrow">Telegram-канал</div>
+                <h2>Сообщество Inovare Games</h2>
+                <p>
+                    Следите за разработкой новых обновлений «Мурино», «Села Молочного» и «Газона»,
+                    предлагайте свои мемы и идеи для будущих уровней напрямую разработчику.
+                </p>
+            </div>
+            <div class="parallelogram-container">
+                <div class="parallelogram interactive-btn" id="shimmerElement" data-link="https://t.me/+CCf1fwMjUtA1YzAy">
+                    <span class="parallelogram-content">
+                        <span>✈</span> Вступить в Telegram
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-        function renderGameSceneDataURL(theme, variant) {
-            const c = document.createElement('canvas');
-            c.width = 800;
-            c.height = 500;
-            const ctx = c.getContext('2d');
+<footer>
+    <div>© 2026 <strong>Inovare Games</strong> — Все права защищены.</div>
+    <div>
+        <a href="https://play.google.com/store/apps/dev?id=6087215676671729050" target="_blank" rel="noopener noreferrer">Google Play</a> ·
+        <a href="https://t.me/+CCf1fwMjUtA1YzAy" target="_blank" rel="noopener noreferrer">Telegram</a>
+    </div>
+</footer>
 
-            if (theme === 'murino') {
-                // Мрачная ночная атмосфера панельного Мурино
-                const grad = ctx.createLinearGradient(0, 0, 0, 500);
-                grad.addColorStop(0, '#050712');
-                grad.addColorStop(0.6, '#11162b');
-                grad.addColorStop(1, '#090a10');
-                ctx.fillStyle = grad;
-                ctx.fillRect(0, 0, 800, 500);
+<div id="lightbox">
+    <div class="lightbox-inner">
+        <img id="lightbox-img" class="lightbox-img" src="" alt="Скриншот игры">
+        <div class="lightbox-bar">
+            <div id="lightbox-caption" class="lightbox-caption">Скриншот</div>
+            <div class="lightbox-controls">
+                <button class="lb-btn" id="lb-prev">← Назад</button>
+                <button class="lb-btn" id="lb-next">Вперёд →</button>
+                <button class="lb-btn" id="lb-close">✕ Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-                // Луна / туманное свечение
-                const moon = ctx.createRadialGradient(620, 110, 10, 620, 110, 180);
-                moon.addColorStop(0, 'rgba(180, 210, 255, 0.35)');
-                moon.addColorStop(1, 'rgba(180, 210, 255, 0)');
-                ctx.fillStyle = moon;
-                ctx.fillRect(0, 0, 800, 500);
+<div id="game-transition">
+    <div class="scanlines"></div>
+    <div class="glitch-text">Загрузка...</div>
+    <div class="transition-sub">Подключение к серверу Inovare</div>
+</div>
 
-                // Многоэтажки (панельки)
-                const buildings = [
-                    { x: 40, y: 70, w: 180, h: 430 },
-                    { x: 250, y: 30, w: 220, h: 470 },
-                    { x: 510, y: 90, w: 240, h: 410 }
-                ];
-                buildings.forEach((b, idx) => {
-                    ctx.fillStyle = idx === 1 ? '#0d101d' : '#080a14';
-                    ctx.fillRect(b.x, b.y, b.w, b.h);
-                    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-                    ctx.strokeRect(b.x, b.y, b.w, b.h);
+<script>
+    const GAMES_DATA = [
+        {
+            id: 'murino',
+            title: 'МУРИНО',
+            genre: 'Хоррор / Экшен',
+            platform: 'Android',
+            description: 'Хоррор-экшен с атмосферой отчаяния и потерянности в бесконечных панельках, но с надеждой на будущее. Исследуй мрачные подъезды и выживи.',
+            playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.Murino',
+            screenshots: [
+                { src: 'murino-1.jpg', caption: 'МУРИНО — Я ♥ Мурино' },
+                { src: 'murino-2.jpg', caption: 'МУРИНО — Где выход?' },
+                { src: 'murino-3.jpg', caption: 'МУРИНО — Мрачные коридоры' },
+                { src: 'murino-4.jpg', caption: 'МУРИНО — Встреча в темноте' }
+            ]
+        },
+        {
+            id: 'celo',
+            title: 'СЕЛО МОЛОЧНОЕ',
+            genre: 'Квест / Survival',
+            platform: 'Android',
+            description: 'Квест-survival с нелинейным сюжетом и динамическими событиями, с вашими любимыми героями мемов. Выполняй задания и раскрой тайны деревни!',
+            playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.CeloMolochnoe',
+            screenshots: [
+                { src: 'celo-1.jpg', caption: 'СЕЛО МОЛОЧНОЕ — Трамвай 404 Мурино' },
+                { src: 'celo-2.jpg', caption: 'СЕЛО МОЛОЧНОЕ — Маяк и окраина села' },
+                { src: 'celo-3.jpg', caption: 'СЕЛО МОЛОЧНОЕ — Разные виды оружия' },
+                { src: 'celo-4.jpg', caption: 'СЕЛО МОЛОЧНОЕ — Выполняй квесты' },
+                { src: 'celo-5.jpg', caption: 'СЕЛО МОЛОЧНОЕ — Смена погоды и времени суток' },
+                { src: 'celo-6.jpg', caption: 'СЕЛО МОЛОЧНОЕ — Открытый мир' }
+            ]
+        },
+        {
+            id: 'gazon',
+            title: 'ГАЗОН',
+            genre: 'Аркада / Симулятор',
+            platform: 'Android',
+            description: 'Залипательный симулятор стрижки газона: прокачивай газонокосилку, открывай новые участки, собирай ресурсы и наводи идеальный порядок!',
+            playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.gazon',
+            screenshots: [
+                { src: 'gazon-1.jpg', caption: 'ГАЗОН — Стрижка лужайки и цветов' },
+                { src: 'gazon-2.jpg', caption: 'ГАЗОН — Ресурсы и прокачка' },
+                { src: 'gazon-3.jpg', caption: 'ГАЗОН — Сквозь густую траву' },
+                { src: 'gazon-4.jpg', caption: 'ГАЗОН — Расчистка участка в лесу' },
+                { src: 'gazon-5.jpg', caption: 'ГАЗОН — Уборка поляны' },
+                { src: 'gazon-6.jpg', caption: 'ГАЗОН — Из грязи' },
+                { src: 'gazon-7.jpg', caption: 'ГАЗОН — В князи' }
+            ]
+        }
+    ];
 
-                    // Окна панелек
-                    for (let wy = b.y + 20; wy < 460; wy += 32) {
-                        for (let wx = b.x + 18; wx < b.x + b.w - 25; wx += 34) {
-                            const lit = ((wx + wy + variant * 17) % 11 === 0);
-                            ctx.fillStyle = lit ? (variant === 2 ? 'rgba(255, 45, 95, 0.75)' : 'rgba(255, 214, 102, 0.7)') : 'rgba(20, 28, 48, 0.8)';
-                            ctx.fillRect(wx, wy, 18, 20);
-                        }
-                    }
-                });
+    const gamesGrid = document.getElementById('games-grid');
+    const activeShotIndex = {};
 
-                // Луч фонарика и HUD
-                const beam = ctx.createRadialGradient(400, 380, 10, 400, 260, 260);
-                beam.addColorStop(0, 'rgba(0, 212, 255, 0.25)');
-                beam.addColorStop(1, 'rgba(0, 212, 255, 0)');
-                ctx.fillStyle = beam;
-                ctx.fillRect(0, 0, 800, 500);
+    GAMES_DATA.forEach(game => {
+        activeShotIndex[game.id] = 0;
 
-                // Игровой интерфейс (HUD)
-                ctx.fillStyle = 'rgba(255, 0, 122, 0.85)';
-                ctx.fillRect(28, 28, 160 - variant * 25, 10);
-                ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-                ctx.strokeRect(28, 28, 160, 10);
+        const card = document.createElement('div');
+        card.className = 'card reveal';
+        card.innerHTML = `
+            <div class="gallery-box" data-game="${game.id}" title="Нажмите, чтобы открыть во весь экран">
+                <img class="gallery-main-img" id="main-img-${game.id}" src="${game.screenshots[0].src}" alt="${game.title}">
+                <span class="gallery-badge">${game.genre}</span>
+                <span class="gallery-zoom-hint">🔍</span>
+                <span class="gallery-counter" id="counter-${game.id}">1 / ${game.screenshots.length}</span>
+            </div>
+            <div class="gallery-thumbs" id="thumbs-${game.id}">
+                ${game.screenshots.map((shot, idx) => `
+                    <button type="button" class="thumb-btn ${idx === 0 ? 'active' : ''}" data-game="${game.id}" data-idx="${idx}" aria-label="Скриншот ${idx + 1}">
+                        <img src="${shot.src}" alt="${shot.caption}" loading="lazy">
+                    </button>
+                `).join('')}
+            </div>
+            <div class="card-header-row">
+                <h3>${game.title}</h3>
+                <span class="platform-pill">${game.platform}</span>
+            </div>
+            <p>${game.description}</p>
+            <div class="card-actions">
+                <button type="button" class="play-store-btn interactive-btn" data-link="${game.playUrl}">
+                    <span>▶</span> Скачать в Play Маркете
+                </button>
+            </div>
+        `;
+        gamesGrid.appendChild(card);
+    });
 
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 14px monospace';
-                const labels = ['МУРИНО // ПОДЪЕЗД №4', 'МУРИНО // НОЧНОЙ ДВОР', 'МУРИНО // ВЫХОД К МЕТРО'];
-                ctx.fillText(labels[variant], 28, 60);
+    function selectGameShot(gameId, idx) {
+        const game = GAMES_DATA.find(g => g.id === gameId);
+        if (!game) return;
+        activeShotIndex[gameId] = idx;
+
+        const mainImg = document.getElementById(`main-img-${gameId}`);
+        const counter = document.getElementById(`counter-${gameId}`);
+        const thumbsWrap = document.getElementById(`thumbs-${gameId}`);
+
+        mainImg.style.opacity = '0.35';
+        setTimeout(() => {
+            mainImg.src = game.screenshots[idx].src;
+            mainImg.style.opacity = '1';
+        }, 110);
+
+        counter.textContent = `${idx + 1} / ${game.screenshots.length}`;
+
+        thumbsWrap.querySelectorAll('.thumb-btn').forEach((btn, i) => {
+            btn.classList.toggle('active', i === idx);
+        });
+    }
+
+    document.addEventListener('click', (e) => {
+        const thumbBtn = e.target.closest('.thumb-btn');
+        if (thumbBtn) {
+            e.stopPropagation();
+            const gameId = thumbBtn.getAttribute('data-game');
+            const idx = parseInt(thumbBtn.getAttribute('data-idx'), 10);
+            selectGameShot(gameId, idx);
+            return;
+        }
+
+        const galleryBox = e.target.closest('.gallery-box');
+        if (galleryBox) {
+            e.stopPropagation();
+            const gameId = galleryBox.getAttribute('data-game');
+            openLightbox(gameId, activeShotIndex[gameId] || 0);
+        }
+    });
+
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+    let lbGameId = null;
+    let lbIdx = 0;
+
+    function openLightbox(gameId, idx) {
+        lbGameId = gameId;
+        lbIdx = idx;
+        updateLightbox();
+        lightbox.classList.add('open');
+    }
+
+    function updateLightbox() {
+        const game = GAMES_DATA.find(g => g.id === lbGameId);
+        if (!game) return;
+        const shot = game.screenshots[lbIdx];
+        lightboxImg.src = shot.src;
+        lightboxCaption.textContent = `${shot.caption} (${lbIdx + 1} из ${game.screenshots.length})`;
+        selectGameShot(lbGameId, lbIdx);
+    }
+
+    document.getElementById('lb-prev').addEventListener('click', () => {
+        const game = GAMES_DATA.find(g => g.id === lbGameId);
+        if (!game) return;
+        lbIdx = (lbIdx - 1 + game.screenshots.length) % game.screenshots.length;
+        updateLightbox();
+    });
+
+    document.getElementById('lb-next').addEventListener('click', () => {
+        const game = GAMES_DATA.find(g => g.id === lbGameId);
+        if (!game) return;
+        lbIdx = (lbIdx + 1) % game.screenshots.length;
+        updateLightbox();
+    });
+
+    document.getElementById('lb-close').addEventListener('click', () => {
+        lightbox.classList.remove('open');
+    });
+
+    lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) lightbox.classList.remove('open');
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (!lightbox.classList.contains('open')) return;
+        if (e.key === 'Escape') lightbox.classList.remove('open');
+        if (e.key === 'ArrowRight') document.getElementById('lb-next').click();
+        if (e.key === 'ArrowLeft') document.getElementById('lb-prev').click();
+    });
+
+    const bgCanvas = document.getElementById('bg-canvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const clickCanvas = document.getElementById('click-canvas');
+    const clickCtx = clickCanvas.getContext('2d');
+
+    let width, height;
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        bgCanvas.width = width;
+        bgCanvas.height = height;
+        clickCanvas.width = width;
+        clickCanvas.height = height;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const bgParticles = [];
+    const particleCount = Math.min(85, Math.floor(window.innerWidth / 16));
+    for (let i = 0; i < particleCount; i++) {
+        bgParticles.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 2 + 0.6,
+            dx: (Math.random() - 0.5) * 0.45,
+            dy: (Math.random() - 0.5) * 0.45,
+            color: Math.random() > 0.5 ? '#443dff' : '#00e1ff'
+        });
+    }
+
+    function drawBgParticles() {
+        bgCtx.clearRect(0, 0, width, height);
+        for (let i = 0; i < bgParticles.length; i++) {
+            const p = bgParticles[i];
+            bgCtx.beginPath();
+            bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            bgCtx.fillStyle = p.color;
+            bgCtx.fill();
+
+            for (let j = i + 1; j < bgParticles.length; j++) {
+                const p2 = bgParticles[j];
+                const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                if (dist < 115) {
+                    bgCtx.beginPath();
+                    bgCtx.moveTo(p.x, p.y);
+                    bgCtx.lineTo(p2.x, p2.y);
+                    bgCtx.strokeStyle = `rgba(0, 225, 255, ${(1 - dist / 115) * 0.14})`;
+                    bgCtx.lineWidth = 0.7;
+                    bgCtx.stroke();
+                }
             }
 
-            if (theme === 'selo') {
-                // Атмосферное Село Молочное (закат / мемы / деревня)
-                const sky = ctx.createLinearGradient(0, 0, 0, 340);
-                if (variant === 0) {
-                    sky.addColorStop(0, '#1e3c72');
-                    sky.addColorStop(1, '#f39c12');
-                } else if (variant === 1) {
-                    sky.addColorStop(0, '#0f2027');
-                    sky.addColorStop(1, '#2c5364');
+            p.x += p.dx;
+            p.y += p.dy;
+            if (p.x < 0) p.x = width;
+            if (p.x > width) p.x = 0;
+            if (p.y < 0) p.y = height;
+            if (p.y > height) p.y = 0;
+        }
+    }
+
+    const clickParticles = [];
+    function createClickParticles(x, y) {
+        for (let i = 0; i < 26; i++) {
+            clickParticles.push({
+                x,
+                y,
+                r: Math.random() * 3 + 1,
+                dx: (Math.random() - 0.5) * 9,
+                dy: (Math.random() - 0.5) * 9,
+                life: 1,
+                decay: Math.random() * 0.025 + 0.015,
+                color: Math.random() > 0.5 ? '#ff007a' : '#00e1ff'
+            });
+        }
+    }
+
+    function drawClickParticles() {
+        clickCtx.clearRect(0, 0, width, height);
+        for (let i = clickParticles.length - 1; i >= 0; i--) {
+            const p = clickParticles[i];
+            clickCtx.beginPath();
+            clickCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            const alphaHex = Math.max(0, Math.floor(p.life * 255)).toString(16).padStart(2, '0');
+            clickCtx.fillStyle = p.color + alphaHex;
+            clickCtx.fill();
+            p.x += p.dx;
+            p.y += p.dy;
+            p.dy += 0.18;
+            p.life -= p.decay;
+            if (p.life <= 0) clickParticles.splice(i, 1);
+        }
+    }
+
+    function animate() {
+        drawBgParticles();
+        drawClickParticles();
+        requestAnimationFrame(animate);
+    }
+    animate();
+
+    document.addEventListener('click', (e) => {
+        createClickParticles(e.clientX, e.clientY);
+    });
+
+    const cube = document.getElementById('cube');
+    const parallaxLayers = document.querySelectorAll('.parallax-layer');
+    let mouseRotX = 0, mouseRotY = 0;
+
+    document.addEventListener('mousemove', (e) => {
+        mouseRotY = ((e.clientX / width) - 0.5) * 35;
+        mouseRotX = ((e.clientY / height) - 0.5) * -35;
+        updateCubeTransform();
+    });
+
+    function updateCubeTransform() {
+        const scrollY = window.scrollY;
+        if (cube) {
+            cube.style.transform = `rotateX(${scrollY * 0.16 + mouseRotX}deg) rotateY(${scrollY * 0.24 + mouseRotY}deg)`;
+        }
+    }
+
+    window.addEventListener('scroll', () => {
+        const scrollY = window.scrollY;
+        updateCubeTransform();
+        parallaxLayers.forEach(layer => {
+            const speed = parseFloat(layer.getAttribute('data-speed')) || 0;
+            layer.style.transform = `translateY(${-(scrollY * speed)}px)`;
+        });
+    });
+
+    const reveals = document.querySelectorAll('.reveal');
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            entry.target.classList.add('active');
+            if (entry.target.classList.contains('stats-container')) {
+                animateNumbers();
+            }
+            observer.unobserve(entry.target);
+        });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+    reveals.forEach(el => revealObserver.observe(el));
+
+    function animateNumbers() {
+        document.querySelectorAll('.stat-number').forEach(counter => {
+            const targetRaw = counter.getAttribute('data-target');
+            const target = parseFloat(targetRaw.replace(/[^\d.]/g, '')) || 0;
+            const isFloat = targetRaw.includes('.');
+            let current = 0;
+            const step = target / 65;
+
+            const timer = setInterval(() => {
+                current += step;
+                if (current >= target) {
+                    counter.textContent = targetRaw;
+                    clearInterval(timer);
                 } else {
-                    sky.addColorStop(0, '#2b5876');
-                    sky.addColorStop(1, '#4e4376');
+                    counter.textContent = isFloat
+                        ? current.toFixed(1)
+                        : Math.ceil(current).toLocaleString('en-US');
                 }
-                ctx.fillStyle = sky;
-                ctx.fillRect(0, 0, 800, 500);
-
-                // Холмы и поле
-                ctx.fillStyle = '#1b4332';
-                ctx.beginPath();
-                ctx.moveTo(0, 320);
-                ctx.quadraticCurveTo(250, 260, 500, 310);
-                ctx.quadraticCurveTo(680, 340, 800, 290);
-                ctx.lineTo(800, 500);
-                ctx.lineTo(0, 500);
-                ctx.fill();
-
-                // Деревенский домик
-                ctx.fillStyle = '#5c3a21';
-                ctx.fillRect(140 + variant * 60, 240, 150, 105);
-                // Крыша
-                ctx.fillStyle = '#8d2b2b';
-                ctx.beginPath();
-                ctx.moveTo(125 + variant * 60, 240);
-                ctx.lineTo(215 + variant * 60, 180);
-                ctx.lineTo(305 + variant * 60, 240);
-                ctx.closePath();
-                ctx.fill();
-                // Светящееся окно
-                ctx.fillStyle = '#ffd166';
-                ctx.fillRect(190 + variant * 60, 270, 42, 42);
-
-                // Забор
-                ctx.fillStyle = '#7f5539';
-                for (let fx = 30; fx < 770; fx += 28) {
-                    ctx.fillRect(fx, 330, 12, 55);
-                }
-                ctx.fillRect(20, 345, 760, 8);
-
-                // Игровой квест-бар
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-                ctx.roundRect ? ctx.roundRect(24, 22, 310, 48, 10) : ctx.fillRect(24, 22, 310, 48);
-                ctx.fill();
-                ctx.fillStyle = '#00D4FF';
-                ctx.font = 'bold 14px monospace';
-                const quests = ['КВЕСТ: ПРИНЕСТИ МОЛОКО', 'КВЕСТ: ВСТРЕЧА С ЛЕГЕНДОЙ', 'КВЕСТ: ВЫЖИТЬ ДО УТРА'];
-                ctx.fillText(quests[variant], 40, 51);
-            }
-
-            if (theme === 'gazon') {
-                // Яркий стильный симулятор стрижки газона
-                ctx.fillStyle = '#14532d';
-                ctx.fillRect(0, 0, 800, 500);
-
-                // Полосы постриженного и высокого газона
-                for (let row = 0; row < 10; row++) {
-                    const y = row * 50;
-                    const mowed = row < (4 + variant * 2);
-                    ctx.fillStyle = mowed
-                        ? (row % 2 === 0 ? '#22c55e' : '#16a34a')
-                        : (row % 2 === 0 ? '#15803d' : '#166534');
-                    ctx.fillRect(0, y, 800, 50);
-
-                    if (!mowed) {
-                        // Травинки
-                        ctx.fillStyle = '#4ade80';
-                        for (let gx = 15; gx < 790; gx += 26) {
-                            ctx.fillRect(gx, y + 12, 4, 18);
-                            ctx.fillRect(gx + 8, y + 20, 4, 16);
-                        }
-                    }
-                }
-
-                // Дорожка и клумба
-                ctx.fillStyle = '#d6d3d1';
-                ctx.fillRect(620, 0, 90, 500);
-
-                // Газонокосилка игрока
-                const mx = 180 + variant * 150;
-                const my = 180 + variant * 70;
-                ctx.fillStyle = 'rgba(0,0,0,0.35)';
-                ctx.fillRect(mx - 6, my + 8, 84, 58);
-
-                ctx.fillStyle = '#ef4444';
-                ctx.fillRect(mx, my, 76, 52);
-                ctx.fillStyle = '#111827';
-                ctx.fillRect(mx + 14, my + 10, 36, 32);
-                // Ручка косилки
-                ctx.strokeStyle = '#e5e7eb';
-                ctx.lineWidth = 5;
-                ctx.beginPath();
-                ctx.moveTo(mx, my + 10);
-                ctx.lineTo(mx - 35, my - 12);
-                ctx.lineTo(mx - 35, my + 62);
-                ctx.lineTo(mx, my + 42);
-                ctx.stroke();
-
-                // HUD прогресса стрижки
-                ctx.fillStyle = 'rgba(4, 4, 10, 0.78)';
-                ctx.fillRect(24, 22, 260, 46);
-                ctx.fillStyle = '#4ade80';
-                ctx.font = 'bold 15px monospace';
-                const pct = ['ГАЗОН: 42% • УР. 1', 'ГАЗОН: 76% • ТУРБО-НОЖ', 'ГАЗОН: 98% • ИДЕАЛЬНО!'];
-                ctx.fillText(pct[variant], 38, 50);
-            }
-
-            return c.toDataURL('image/png');
-        }
-
-        const gamesGallery = {
-            murino: {
-                title: 'МУРИНО',
-                playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.Murino',
-                activeIndex: 0,
-                shots: [
-                    { url: renderGameSceneDataURL('murino', 0), caption: 'Мрачные многоэтажки и атмосфера безысходности' },
-                    { url: renderGameSceneDataURL('murino', 1), caption: 'Ночное исследование дворов Мурино' },
-                    { url: renderGameSceneDataURL('murino', 2), caption: 'Поиск выхода и выживание в лабиринте' }
-                ]
-            },
-            selo: {
-                title: 'СЕЛО МОЛОЧНОЕ',
-                playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.CeloMolochnoe',
-                activeIndex: 0,
-                shots: [
-                    { url: renderGameSceneDataURL('selo', 0), caption: 'Открытый мир деревни и сюжетные квесты' },
-                    { url: renderGameSceneDataURL('selo', 1), caption: 'Нелинейные события и любимые герои мемов' },
-                    { url: renderGameSceneDataURL('selo', 2), caption: 'Ночной режим выживания в Селе Молочном' }
-                ]
-            },
-            gazon: {
-                title: 'ГАЗОН',
-                playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.gazon',
-                activeIndex: 0,
-                shots: [
-                    { url: renderGameSceneDataURL('gazon', 0), caption: 'Идеальные ровные линии стрижки газона' },
-                    { url: renderGameSceneDataURL('gazon', 1), caption: 'Прокачка газонокосилки и новые локации' },
-                    { url: renderGameSceneDataURL('gazon', 2), caption: 'Завершение участка на 100% и награды' }
-                ]
-            }
-        };
-
-        function selectGameShot(gameKey, index) {
-            const game = gamesGallery[gameKey];
-            if (!game) return;
-            game.activeIndex = index;
-
-            const previewImg = document.getElementById(`preview-${gameKey}`);
-            const counterEl = document.getElementById(`counter-${gameKey}`);
-            const thumbsContainer = document.getElementById(`thumbs-${gameKey}`);
-
-            if (previewImg) previewImg.src = game.shots[index].url;
-            if (counterEl) counterEl.textContent = `${index + 1} / ${game.shots.length}`;
-
-            if (thumbsContainer) {
-                Array.from(thumbsContainer.children).forEach((btn, i) => {
-                    if (i === index) {
-                        btn.classList.add('active-thumb');
-                    } else {
-                        btn.classList.remove('active-thumb');
-                    }
-                });
-            }
-        }
-
-        function initGalleries() {
-            Object.keys(gamesGallery).forEach(gameKey => {
-                const game = gamesGallery[gameKey];
-                const thumbsContainer = document.getElementById(`thumbs-${gameKey}`);
-                if (!thumbsContainer) return;
-
-                thumbsContainer.innerHTML = '';
-                game.shots.forEach((shot, idx) => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = `thumb-btn relative rounded-xl overflow-hidden aspect-[16/10] border-2 border-white/10 transition-all cursor-pointer ${idx === 0 ? 'active-thumb' : 'opacity-75 hover:opacity-100'}`;
-                    btn.innerHTML = `<img src="${shot.url}" alt="Кадр ${idx + 1}" class="w-full h-full object-cover">`;
-                    btn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        selectGameShot(gameKey, idx);
-                    });
-                    thumbsContainer.appendChild(btn);
-                });
-
-                selectGameShot(gameKey, 0);
-            });
-        }
-
-        // =========================================================================
-        // 2. ЛАЙТБОКС ДЛЯ ПРОСМОТРА СКРИНШОТОВ
-        // =========================================================================
-        let currentLightboxGame = 'murino';
-        let currentLightboxIndex = 0;
-
-        function openLightbox(gameKey) {
-            currentLightboxGame = gameKey;
-            currentLightboxIndex = gamesGallery[gameKey].activeIndex;
-            updateLightboxUI();
-            const modal = document.getElementById('lightbox-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeLightbox(e) {
-            if (e && e.target !== e.currentTarget) return;
-            const modal = document.getElementById('lightbox-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function stepLightbox(dir) {
-            const game = gamesGallery[currentLightboxGame];
-            currentLightboxIndex = (currentLightboxIndex + dir + game.shots.length) % game.shots.length;
-            selectGameShot(currentLightboxGame, currentLightboxIndex);
-            updateLightboxUI();
-        }
-
-        function updateLightboxUI() {
-            const game = gamesGallery[currentLightboxGame];
-            const shot = game.shots[currentLightboxIndex];
-            document.getElementById('lightbox-game-title').textContent = game.title;
-            document.getElementById('lightbox-caption').textContent = shot.caption;
-            document.getElementById('lightbox-img').src = shot.url;
-            document.getElementById('lightbox-counter').textContent = `Кадр ${currentLightboxIndex + 1} из ${game.shots.length}`;
-            document.getElementById('lightbox-play-btn').setAttribute('data-link', game.playUrl);
-        }
-
-        document.addEventListener('keydown', (e) => {
-            const modal = document.getElementById('lightbox-modal');
-            if (!modal.classList.contains('hidden')) {
-                if (e.key === 'Escape') closeLightbox();
-                if (e.key === 'ArrowRight') stepLightbox(1);
-                if (e.key === 'ArrowLeft') stepLightbox(-1);
-            }
+            }, 16);
         });
+    }
 
-        // =========================================================================
-        // 3. КАНВАС ЧАСТИЦ СОЗВЕЗДИЙ И ВСПЫШЕК ПРИ КЛИКЕ
-        // =========================================================================
-        const bgCanvas = document.getElementById('bg-canvas');
-        const bgCtx = bgCanvas.getContext('2d');
-        const clickCanvas = document.getElementById('click-canvas');
-        const clickCtx = clickCanvas.getContext('2d');
-
-        let width, height;
-
-        function resize() {
-            width = window.innerWidth;
-            height = window.innerHeight;
-            bgCanvas.width = width;
-            bgCanvas.height = height;
-            clickCanvas.width = width;
-            clickCanvas.height = height;
-        }
-
-        window.addEventListener('resize', resize);
-        resize();
-
-        const bgParticles = [];
-        const particleCount = window.innerWidth < 768 ? 45 : 85;
-
-        for (let i = 0; i < particleCount; i++) {
-            bgParticles.push({
-                x: Math.random() * width,
-                y: Math.random() * height,
-                r: Math.random() * 2 + 0.6,
-                dx: (Math.random() - 0.5) * 0.45,
-                dy: (Math.random() - 0.5) * 0.45,
-                color: Math.random() > 0.5 ? '#3A35FF' : '#00D4FF'
-            });
-        }
-
-        function drawBgParticles() {
-            bgCtx.clearRect(0, 0, width, height);
-
-            for (let i = 0; i < bgParticles.length; i++) {
-                const p = bgParticles[i];
-                bgCtx.beginPath();
-                bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                bgCtx.fillStyle = p.color;
-                bgCtx.fill();
-
-                p.x += p.dx;
-                p.y += p.dy;
-
-                if (p.x < 0) p.x = width;
-                if (p.x > width) p.x = 0;
-                if (p.y < 0) p.y = height;
-                if (p.y > height) p.y = 0;
-
-                // Тонкие линии между близкими частицами
-                for (let j = i + 1; j < bgParticles.length; j++) {
-                    const p2 = bgParticles[j];
-                    const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
-                    if (dist < 115) {
-                        bgCtx.beginPath();
-                        bgCtx.moveTo(p.x, p.y);
-                        bgCtx.lineTo(p2.x, p2.y);
-                        bgCtx.strokeStyle = `rgba(0, 212, 255, ${(1 - dist / 115) * 0.14})`;
-                        bgCtx.lineWidth = 0.8;
-                        bgCtx.stroke();
-                    }
-                }
-            }
-        }
-
-        const clickParticles = [];
-
-        function createClickParticles(x, y) {
-            const amount = 26;
-            for (let i = 0; i < amount; i++) {
-                clickParticles.push({
-                    x: x,
-                    y: y,
-                    r: Math.random() * 3 + 1.2,
-                    dx: (Math.random() - 0.5) * 9,
-                    dy: (Math.random() - 0.5) * 9,
-                    life: 1,
-                    decay: Math.random() * 0.025 + 0.015,
-                    color: Math.random() > 0.5 ? '#FF007A' : '#00D4FF'
-                });
-            }
-        }
-
-        function drawClickParticles() {
-            clickCtx.clearRect(0, 0, width, height);
-            for (let i = clickParticles.length - 1; i >= 0; i--) {
-                const p = clickParticles[i];
-                clickCtx.beginPath();
-                clickCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                const alphaHex = Math.max(0, Math.floor(p.life * 255)).toString(16).padStart(2, '0');
-                clickCtx.fillStyle = p.color + alphaHex;
-                clickCtx.fill();
-
-                p.x += p.dx;
-                p.y += p.dy;
-                p.dy += 0.18;
-                p.life -= p.decay;
-
-                if (p.life <= 0) {
-                    clickParticles.splice(i, 1);
-                }
-            }
-        }
-
-        function animate() {
-            drawBgParticles();
-            drawClickParticles();
-            requestAnimationFrame(animate);
-        }
-
-        document.addEventListener('click', (e) => {
-            createClickParticles(e.clientX, e.clientY);
+    const parallelogram = document.getElementById('shimmerElement');
+    if (parallelogram) {
+        parallelogram.addEventListener('mousemove', (e) => {
+            const rect = parallelogram.getBoundingClientRect();
+            const rotateX = (((e.clientY - rect.top) - rect.height / 2) / (rect.height / 2)) * -14;
+            const rotateY = (((e.clientX - rect.left) - rect.width / 2) / (rect.width / 2)) * 14;
+            parallelogram.style.transform = `skewX(-18deg) perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
         });
-
-        // =========================================================================
-        // 4. 3D КУБ, ПОДСВЕТКА КАРТОЧЕК И 3D-НАКЛОН ПАРАЛЛЕЛОГРАММА
-        // =========================================================================
-        const cube = document.getElementById('cube');
-        let mouseXNorm = 0;
-        let mouseYNorm = 0;
-
-        function updateCubeTransform() {
-            if (!cube) return;
-            const scrollY = window.scrollY;
-            const rotX = scrollY * 0.18 + mouseYNorm * 25;
-            const rotY = scrollY * 0.28 + mouseXNorm * 25;
-            cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
-        }
-
-        window.addEventListener('scroll', updateCubeTransform, { passive: true });
-        window.addEventListener('mousemove', (e) => {
-            mouseXNorm = (e.clientX / window.innerWidth - 0.5) * 2;
-            mouseYNorm = (e.clientY / window.innerHeight - 0.5) * -2;
-            updateCubeTransform();
-        }, { passive: true });
-
-        document.querySelectorAll('.glass-card').forEach(card => {
-            card.addEventListener('mousemove', e => {
-                const rect = card.getBoundingClientRect();
-                card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-                card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
-            });
+        parallelogram.addEventListener('mouseleave', () => {
+            parallelogram.style.transform = `skewX(-18deg) perspective(1000px) rotateX(0deg) rotateY(0deg)`;
         });
+    }
 
-        const parallelogram = document.getElementById('shimmerElement');
-        if (parallelogram) {
-            parallelogram.addEventListener('mousemove', (e) => {
-                const rect = parallelogram.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -12;
-                const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 12;
-                const skew = window.innerWidth <= 640 ? -5 : -12;
-                parallelogram.style.transform = `skewX(${skew}deg) perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-            });
-
-            parallelogram.addEventListener('mouseleave', () => {
-                const skew = window.innerWidth <= 640 ? -5 : -12;
-                parallelogram.style.transform = `skewX(${skew}deg) perspective(900px) rotateX(0deg) rotateY(0deg)`;
-            });
-        }
-
-        // =========================================================================
-        // 5. REVEAL АНИМАЦИЯ И СЧЁТЧИКИ СТАТИСТИКИ
-        // =========================================================================
-        const reveals = document.querySelectorAll('.reveal');
-        const revealObserver = new IntersectionObserver((entries, observer) => {
-            entries.forEach(entry => {
-                if (!entry.isIntersecting) return;
-                entry.target.classList.add('active');
-                if (entry.target.classList.contains('stats-container')) {
-                    animateNumbers();
-                }
-                observer.unobserve(entry.target);
-            });
-        }, { threshold: 0.12 });
-
-        reveals.forEach(el => revealObserver.observe(el));
-
-        function animateNumbers() {
-            const counters = document.querySelectorAll('.stat-number');
-            counters.forEach(counter => {
-                const targetRaw = counter.getAttribute('data-target');
-                const hasComma = targetRaw.includes(',');
-                const isDecimal = targetRaw.includes('.');
-                const target = parseFloat(targetRaw.replace(/[^\d.]/g, '')) || 0;
-                const duration = 1400;
-                const startTime = performance.now();
-
-                function tick(now) {
-                    const progress = Math.min((now - startTime) / duration, 1);
-                    const ease = 1 - Math.pow(1 - progress, 3);
-                    const current = target * ease;
-
-                    if (isDecimal) {
-                        counter.textContent = current.toFixed(1);
-                    } else {
-                        const rounded = Math.round(current);
-                        counter.textContent = hasComma ? rounded.toLocaleString('en-US') : rounded;
-                    }
-
-                    if (progress < 1) {
-                        requestAnimationFrame(tick);
-                    } else {
-                        counter.textContent = targetRaw;
-                    }
-                }
-                requestAnimationFrame(tick);
-            });
-        }
-
-        // =========================================================================
-        // 6. ГЕЙМЕРСКИЙ ПЕРЕХОД ПРИ КЛИКЕ НА ВНЕШНИЕ ССЫЛКИ (DATA-LINK)
-        // =========================================================================
-        const transition = document.getElementById('game-transition');
-
-        document.addEventListener('click', (e) => {
-            const targetEl = e.target.closest('[data-link]');
-            if (!targetEl) return;
-
-            const link = targetEl.getAttribute('data-link');
-            if (!link) return;
-
-            const rect = targetEl.getBoundingClientRect();
-            createClickParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
-
-            transition.classList.add('active');
-            setTimeout(() => {
-                window.open(link, '_blank', 'noopener,noreferrer');
-                transition.classList.remove('active');
-            }, 950);
+    document.querySelectorAll('.card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+            card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
         });
+    });
 
-        // Запуск при загрузке
-        window.onload = function () {
-            initGalleries();
-            updateCubeTransform();
-            animate();
-        };
-    </script>
+    const transition = document.getElementById('game-transition');
+    document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-link]');
+        if (!trigger) return;
+        const link = trigger.getAttribute('data-link');
+        if (!link) return;
+
+        const rect = trigger.getBoundingClientRect();
+        createClickParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        transition.classList.add('active');
+
+        setTimeout(() => {
+            window.open(link, '_blank', 'noopener,noreferrer');
+            transition.classList.remove('active');
+        }, 900);
+    });
+</script>
+
 </body>
 </html>
