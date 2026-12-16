@@ -413,7 +413,7 @@
 
     .stats-container {
         display: grid;
-        grid-template-columns: repeat(3, minmax(160px, 1fr));
+        grid-template-columns: repeat(3, minmax(180px, 1fr));
         gap: 20px;
         background: var(--bg-panel);
         backdrop-filter: blur(14px);
@@ -421,7 +421,7 @@
         padding: 32px 36px;
         border-radius: 20px;
         margin-top: 56px;
-        max-width: 780px;
+        max-width: 860px;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
     }
 
@@ -433,13 +433,22 @@
         border-left: 2px solid rgba(0, 225, 255, 0.35);
     }
 
+    .stat-kicker {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 1.4px;
+        margin-bottom: 6px;
+    }
+
     .stat-value-row {
         display: flex;
         align-items: baseline;
     }
 
     .stat-number {
-        font-size: clamp(2rem, 3vw, 2.75rem);
+        font-size: clamp(2rem, 2.8vw, 2.65rem);
         font-weight: 900;
         background: linear-gradient(90deg, #fff, var(--secondary));
         -webkit-background-clip: text;
@@ -1077,24 +1086,27 @@
 
         <div class="stats-container reveal">
             <div class="stat-item">
+                <div class="stat-kicker">Стабильность билдов</div>
                 <div class="stat-value-row">
-                    <div class="stat-number" data-target="99.9">0</div>
+                    <div class="stat-number" data-target="99.9">99.9</div>
                     <span class="stat-plus">%</span>
                 </div>
-                <div class="stat-label">Успешных запусков</div>
+                <div class="stat-label">Успешных запусков на Android</div>
             </div>
             <div class="stat-item">
+                <div class="stat-kicker">Аудитория студии</div>
                 <div class="stat-value-row">
-                    <div class="stat-number" data-target="150,000">0</div>
+                    <div class="stat-number" data-target="150,000">150,000</div>
                     <span class="stat-plus">+</span>
                 </div>
-                <div class="stat-label">Активных игроков</div>
+                <div class="stat-label">Активных игроков в Google Play</div>
             </div>
             <div class="stat-item">
+                <div class="stat-kicker">Портфолио</div>
                 <div class="stat-value-row">
-                    <div class="stat-number" data-target="7">0</div>
+                    <div class="stat-number" data-target="7">7</div>
                 </div>
-                <div class="stat-label">Выпущенных игр</div>
+                <div class="stat-label">Выпущенных проектов</div>
             </div>
         </div>
     </div>
