@@ -1,741 +1,1313 @@
 <!DOCTYPE html>
-<html lang="ru">
-    <!-- Yandex Autoplacement 18668121 -->
-<script src="https://yandex.ru/ads/system/context.js" async></script>
-<script data-page-id="18668121" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
+<html lang="ru" class="scroll-smooth">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Inovare Games — архитектура и игры</title>
-<style>
-    /* ===== GAMER TRANSITION ===== */
-    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800;900&display=swap');
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inovare Games — архитектура и игры</title>
 
-    :root {
-        --bg-dark: #030308;
-        --bg-panel: #0a0a1a;
-        --primary: #3A35FF;
-        --secondary: #00D4FF;
-        --accent: #FF007A;
-        --text-main: #FFFFFF;
-        --text-muted: #8A8D93;
-    }
+    <!-- Yandex Autoplacement 18668121 -->
+    <script src="https://yandex.ru/ads/system/context.js" async></script>
+    <script data-page-id="18668121" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
 
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-        font-family: 'Montserrat', sans-serif;
-    }
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
 
-    body, html {
-        background-color: var(--bg-dark);
-        color: var(--text-main);
-        overflow-x: hidden;
-        scroll-behavior: smooth;
-    }
+    <!-- Google Fonts: Montserrat & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Montserrat:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 
-    /* ===== канвас и 3D ===== */
-    #bg-canvas, #click-canvas {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100vw;
-        height: 100vh;
-        pointer-events: none;
-        z-index: 0;
-    }
-    #click-canvas {
-        z-index: 9999;
-    }
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        dark: '#04040a',
+                        panel: '#0b0b18',
+                        primary: '#3A35FF',
+                        secondary: '#00D4FF',
+                        accent: '#FF007A',
+                    }
+                }
+            }
+        }
+    </script>
 
-    #cube-container {
-        position: fixed;
-        top: 50%;
-        right: 10%;
-        width: 200px;
-        height: 200px;
-        transform: translateY(-50%);
-        perspective: 1000px;
-        z-index: 1;
-        pointer-events: none;
-    }
+    <style>
+        :root {
+            --bg-dark: #04040a;
+            --bg-panel: #0b0b18;
+            --primary: #3A35FF;
+            --secondary: #00D4FF;
+            --accent: #FF007A;
+            --text-main: #FFFFFF;
+            --text-muted: #9499A6;
+        }
 
-    .cube {
-        width: 100%;
-        height: 100%;
-        position: relative;
-        transform-style: preserve-3d;
-    }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-    .cube-face {
-        position: absolute;
-        width: 200px;
-        height: 200px;
-        background: rgba(10, 10, 26, 0.6);
-        border: 2px solid var(--primary);
-        box-shadow: 0 0 20px rgba(58, 53, 255, 0.4) inset;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        font-weight: 900;
-        font-size: 2rem;
-        color: rgba(255, 255, 255, 0.2);
-        backdrop-filter: blur(5px);
-    }
+        body, html {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+        }
 
-    .face-front  { transform: rotateY(0deg) translateZ(100px); }
-    .face-back   { transform: rotateY(180deg) translateZ(100px); }
-    .face-right  { transform: rotateY(90deg) translateZ(100px); }
-    .face-left   { transform: rotateY(-90deg) translateZ(100px); }
-    .face-top    { transform: rotateX(90deg) translateZ(100px); }
-    .face-bottom { transform: rotateX(-90deg) translateZ(100px); }
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #04040a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--primary), var(--secondary));
+            border-radius: 9999px;
+        }
 
-    /* ===== навигация ===== */
-    nav {
-        position: fixed;
-        top: 0;
-        width: 100%;
-        padding: 15px 50px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: rgba(3, 3, 8, 0.85);
-        backdrop-filter: blur(12px);
-        z-index: 1000;
-        border-bottom: 1px solid rgba(58, 53, 255, 0.2);
-    }
+        /* ===== ФОНОВЫЕ СЛОИ И КАНВАСЫ ===== */
+        .bg-grid-pattern {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, rgba(58, 53, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
+            background-size: 64px 64px;
+            mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 40%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 40%, transparent 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
 
-    .brand {
-        display: flex;
-        align-items: center;
-        gap: 15px;
-    }
+        .ambient-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(130px);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.38;
+        }
 
-    .brand img {
-        width: 45px;
-        height: 45px;
-        border-radius: 8px;
-        box-shadow: 0 0 10px var(--primary);
-    }
+        #bg-canvas, #click-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+        }
+        #bg-canvas { z-index: 1; }
+        #click-canvas { z-index: 9999; }
 
-    .brand span {
-        font-weight: 900;
-        font-size: 1.4rem;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-    }
+        /* ===== 3D КУБ ===== */
+        #cube-container {
+            position: fixed;
+            top: 48%;
+            right: 8%;
+            width: 220px;
+            height: 220px;
+            transform: translateY(-50%);
+            perspective: 1100px;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.75;
+        }
 
-    .nav-links {
-        display: flex;
-        gap: 30px;
-    }
+        @media (max-width: 1024px) {
+            #cube-container {
+                right: -40px;
+                top: 28%;
+                width: 150px;
+                height: 150px;
+                opacity: 0.35;
+            }
+        }
 
-    .nav-links a {
-        color: var(--text-main);
-        text-decoration: none;
-        font-weight: 600;
-        transition: color 0.3s;
-    }
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.08s linear;
+        }
 
-    .nav-links a:hover {
-        color: var(--secondary);
-    }
+        .cube-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(11, 11, 24, 0.55);
+            border: 1.5px solid rgba(0, 212, 255, 0.45);
+            box-shadow: 0 0 25px rgba(58, 53, 255, 0.35) inset, 0 0 15px rgba(0, 212, 255, 0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: 1.6rem;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(6px);
+            border-radius: 14px;
+        }
 
-    /* ===== секции ===== */
-    section {
-        padding: 150px 5vw 100px;
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        position: relative;
-        z-index: 2;
-    }
+        .face-front  { transform: rotateY(0deg) translateZ(110px); }
+        .face-back   { transform: rotateY(180deg) translateZ(110px); }
+        .face-right  { transform: rotateY(90deg) translateZ(110px); }
+        .face-left   { transform: rotateY(-90deg) translateZ(110px); }
+        .face-top    { transform: rotateX(90deg) translateZ(110px); }
+        .face-bottom { transform: rotateX(-90deg) translateZ(110px); }
 
-    .parallax-layer {
-        transition: transform 0.1s ease-out;
-    }
+        @media (max-width: 1024px) {
+            .face-front  { transform: rotateY(0deg) translateZ(75px); }
+            .face-back   { transform: rotateY(180deg) translateZ(75px); }
+            .face-right  { transform: rotateY(90deg) translateZ(75px); }
+            .face-left   { transform: rotateY(-90deg) translateZ(75px); }
+            .face-top    { transform: rotateX(90deg) translateZ(75px); }
+            .face-bottom { transform: rotateX(-90deg) translateZ(75px); }
+        }
 
-    h1, h2, h3 {
-        text-transform: uppercase;
-    }
+        /* ===== СТЕКЛЯННЫЕ КАРТОЧКИ И СВЕЧЕНИЕ ===== */
+        .glass-card {
+            background: linear-gradient(145deg, rgba(16, 16, 36, 0.78), rgba(8, 8, 20, 0.92));
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+        }
 
-    .hero-title {
-        font-size: 5vw;
-        font-weight: 900;
-        background: linear-gradient(90deg, var(--text-main), var(--secondary));
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 20px;
-    }
+        .glass-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(500px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(0, 212, 255, 0.14), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
 
-    .hero-subtitle {
-        font-size: 1.5rem;
-        color: var(--text-muted);
-        max-width: 600px;
-        margin-bottom: 40px;
-    }
+        .glass-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(0, 212, 255, 0.45);
+            box-shadow: 0 20px 50px -15px rgba(58, 53, 255, 0.35);
+        }
 
-    .btn {
-        padding: 15px 40px;
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: var(--text-main);
-        background: linear-gradient(45deg, var(--primary), var(--secondary));
-        border: none;
-        border-radius: 30px;
-        cursor: pointer;
-        text-transform: uppercase;
-        position: relative;
-        overflow: hidden;
-        transition: transform 0.2s, box-shadow 0.2s;
-        display: inline-block;
-        width: fit-content;
-    }
+        .glass-card:hover::after {
+            opacity: 1;
+        }
 
-    .btn:hover {
-        transform: scale(1.05);
-        box-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
-    }
+        /* ===== НЕОНОВАЯ КНОПКА ===== */
+        .neon-btn {
+            background: linear-gradient(135deg, #3A35FF 0%, #00D4FF 100%);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
 
-    /* ===== параллелограмм (теперь ссылка на Telegram) ===== */
-    .parallelogram-container {
-        display: flex;
-        justify-content: flex-start;
-        align-items: center;
-        margin: 80px 0;
-        perspective: 1000px;
-    }
+        .neon-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+            transition: left 0.5s ease;
+        }
 
-    .parallelogram {
-        width: 400px;
-        height: 120px;
-        background: linear-gradient(120deg, rgba(58,53,255,0.8), rgba(0,212,255,0.8), rgba(255,0,122,0.8), rgba(58,53,255,0.8));
-        background-size: 300% 300%;
-        transform: skewX(-20deg);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        position: relative;
-        cursor: pointer;
-        box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2);
-        transition: transform 0.1s;
-        animation: gradientFlow 6s ease infinite;
-    }
+        .neon-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 32px rgba(0, 212, 255, 0.55);
+        }
 
-    @keyframes gradientFlow {
-        0% { background-position: 0% 50%; }
-        50% { background-position: 100% 50%; }
-        100% { background-position: 0% 50%; }
-    }
+        .neon-btn:hover::before {
+            left: 100%;
+        }
 
-    .parallelogram::before {
-        content: '';
-        position: absolute;
-        top: -2px; left: -2px; right: -2px; bottom: -2px;
-        background: linear-gradient(120deg, var(--primary), var(--secondary), var(--accent));
-        z-index: -1;
-        transform: skewX(0deg);
-        filter: blur(15px);
-        opacity: 0;
-        transition: opacity 0.3s;
-    }
+        /* ===== ПАРАЛЛЕЛОГРАММ TELEGRAM ===== */
+        .parallelogram-banner {
+            background: linear-gradient(120deg, rgba(58, 53, 255, 0.85), rgba(0, 212, 255, 0.85), rgba(255, 0, 122, 0.85), rgba(58, 53, 255, 0.85));
+            background-size: 300% 300%;
+            animation: gradientFlow 7s ease infinite;
+            transform: skewX(-12deg);
+            transition: transform 0.15s ease-out, box-shadow 0.3s ease;
+        }
 
-    .parallelogram:hover::before {
-        opacity: 1;
-    }
+        @media (max-width: 640px) {
+            .parallelogram-banner {
+                transform: skewX(-5deg);
+            }
+        }
 
-    .parallelogram-content {
-        transform: skewX(20deg);
-        font-size: 1.8rem;
-        font-weight: 900;
-        color: var(--text-main);
-        text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-        pointer-events: none;
-    }
+        .parallelogram-inner {
+            transform: skewX(12deg);
+        }
 
-    /* ===== сетка карточек (игровые проекты) ===== */
-    .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-        gap: 30px;
-        margin-top: 50px;
-        max-width: 70%;
-    }
+        @media (max-width: 640px) {
+            .parallelogram-inner {
+                transform: skewX(5deg);
+            }
+        }
 
-    .card {
-        background: var(--bg-panel);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        padding: 40px;
-        border-radius: 12px;
-        transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-        position: relative;
-        overflow: hidden;
-        cursor: pointer;
-    }
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
 
-    .card::after {
-        content: '';
-        position: absolute;
-        top: 0; left: 0; width: 100%; height: 100%;
-        background: radial-gradient(circle at var(--mouse-x) var(--mouse-y), rgba(0, 212, 255, 0.15), transparent 80%);
-        opacity: 0;
-        transition: opacity 0.3s;
-        pointer-events: none;
-    }
+        /* ===== REVEAL АНИМАЦИЯ ===== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(32px);
+            transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+        }
 
-    .card:hover {
-        transform: translateY(-10px);
-        border-color: var(--primary);
-        box-shadow: 0 15px 40px rgba(58, 53, 255, 0.2);
-    }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
 
-    .card:hover::after {
-        opacity: 1;
-    }
+        /* ===== ГЕЙМЕРСКИЙ ОВЕРЛЕЙ ПЕРЕХОДА ===== */
+        #game-transition {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #080818 0%, #020205 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 20000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
 
-    .card h3 {
-        font-size: 1.5rem;
-        margin-bottom: 15px;
-        color: var(--secondary);
-    }
+        #game-transition.active {
+            opacity: 1;
+            pointer-events: all;
+        }
 
-    /* === лейбл PLAY === */
-    .launch-label {
-        margin-top: 20px;
-        font-weight: 900;
-        color: #FF007A;
-        letter-spacing: 2px;
-        opacity: 0;
-        transition: 0.3s;
-    }
+        .glitch-text {
+            font-weight: 900;
+            color: #00D4FF;
+            text-shadow: 3px 0 #FF007A, -3px 0 #3A35FF;
+            animation: glitch 0.14s infinite alternate;
+            letter-spacing: 5px;
+        }
 
-    .card:hover .launch-label {
-        opacity: 1;
-    }
+        @keyframes glitch {
+            from { transform: translateX(-2px) skewX(-2deg); }
+            to { transform: translateX(2px) skewX(2deg); }
+        }
 
-    /* ===== статистика ===== */
-    .stats-container {
-        display: flex;
-        justify-content: space-around;
-        flex-wrap: wrap;
-        background: linear-gradient(90deg, var(--bg-panel), rgba(58, 53, 255, 0.1));
-        padding: 50px 0;
-        border-radius: 12px;
-        margin-top: 50px;
-        max-width: 70%;
-    }
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0.03) 0px,
+                rgba(255, 255, 255, 0.03) 1px,
+                transparent 2px,
+                transparent 4px
+            );
+            pointer-events: none;
+        }
 
-    .stat-item {
-        text-align: center;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-    }
-
-    .stat-number {
-        font-size: 3rem;
-        font-weight: 900;
-        color: var(--secondary);
-        line-height: 1.2;
-    }
-
-    .stat-plus {
-        font-size: 2rem;
-        font-weight: 900;
-        color: var(--secondary);
-        margin-left: 4px;
-    }
-
-    /* ===== анимация появления ===== */
-    .reveal {
-        opacity: 0;
-        transform: translateY(50px);
-        transition: all 0.8s ease-out;
-    }
-
-    .reveal.active {
-        opacity: 1;
-        transform: translateY(0);
-    }
-
-    /* ===== ГЕЙМЕРСКИЙ ОВЕРЛЕЙ ===== */
-    #game-transition {
-        position: fixed;
-        inset: 0;
-        background: radial-gradient(circle at center, #030308 0%, #000 100%);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-direction: column;
-        z-index: 20000;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.4s ease;
-    }
-
-    #game-transition.active {
-        opacity: 1;
-        pointer-events: all;
-    }
-
-    .glitch-text {
-        font-size: 3rem;
-        font-weight: 900;
-        color: #00D4FF;
-        text-shadow:
-            2px 0 #FF007A,
-            -2px 0 #3A35FF;
-        animation: glitch 0.15s infinite alternate;
-        letter-spacing: 4px;
-    }
-
-    @keyframes glitch {
-        from { transform: translateX(-2px); }
-        to { transform: translateX(2px); }
-    }
-
-    .scanlines {
-        position: absolute;
-        inset: 0;
-        background: repeating-linear-gradient(
-            to bottom,
-            rgba(255,255,255,0.03) 0px,
-            rgba(255,255,255,0.03) 1px,
-            transparent 2px,
-            transparent 4px
-        );
-        pointer-events: none;
-    }
-</style>
+        /* Миниатюры скриншотов */
+        .thumb-btn.active-thumb {
+            border-color: #00D4FF;
+            box-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
+            transform: scale(1.04);
+        }
+    </style>
 </head>
-<body>
+<body class="antialiased selection:bg-secondary selection:text-dark">
 
-<!-- Фоновые канвасы и 3D-куб -->
-<canvas id="bg-canvas"></canvas>
-<canvas id="click-canvas"></canvas>
+    <!-- Фоновые эффекты -->
+    <div class="bg-grid-pattern"></div>
+    <div class="ambient-orb w-[520px] h-[520px] bg-primary -top-32 -left-32"></div>
+    <div class="ambient-orb w-[460px] h-[460px] bg-accent bottom-10 right-0 opacity-25"></div>
+    <div class="ambient-orb w-[400px] h-[400px] bg-secondary top-1/2 left-1/3 opacity-20"></div>
 
-<div id="cube-container">
-    <div class="cube" id="cube">
-        <div class="cube-face face-front">IG</div>
-        <div class="cube-face face-back">IG</div>
-        <div class="cube-face face-right">DEV</div>
-        <div class="cube-face face-left">DEV</div>
-        <div class="cube-face face-top">API</div>
-        <div class="cube-face face-bottom">DB</div>
-    </div>
-</div>
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="click-canvas"></canvas>
 
-<!-- Навигация -->
-<nav>
-    <div class="brand">
-        <img src="изображение.png" alt="Inovare Games" onerror="this.style.display='none'">
-        <span>Inovare Games</span>
-    </div>
-    <div class="nav-links">
-        <a href="#about" class="interactive-btn">Главная</a>
-        <a href="#component" class="interactive-btn">Сообщество</a>
-        <a href="#projects" class="interactive-btn">Наши игры</a>
-    </div>
-</nav>
-
-<!-- Секция about -->
-<section id="about">
-    <div class="parallax-layer" data-speed="0.2">
-        <h1 class="hero-title reveal">Разработка игр <br>в которые хотят играть</h1>
-        <p class="hero-subtitle reveal">Молодой белорусский разработчик, который сделал «Мурино» и «Село Молочное». Создаём самые смелые игры, мемы и вообще всё то, чего хотите именно Вы!</p>
-        <!-- Кнопка теперь содержит data-link для перехода в профиль разработчика -->
-        <button class="btn interactive-btn reveal" data-link="https://play.google.com/store/apps/dev?id=6087215676671729050">Профиль разработчика</button>
-    </div>
-
-    <div class="stats-container reveal parallax-layer" data-speed="0.1">
-        <div class="stat-item">
-            <div class="stat-number" data-target="99.9">0</div>
-            <div>Успешных запусков (%)</div>
-        </div>
-        <div class="stat-item">
-            <div class="stat-number" data-target="20,000">0</div><span class="stat-plus">+</span>
-            <div>Игроков</div>
-        </div>
-        <div class="stat-item">
-            <div class="stat-number" data-target="7">0</div>
-            <div>Выпущенных игр</div>
+    <!-- 3D Куб -->
+    <div id="cube-container" aria-hidden="true">
+        <div class="cube" id="cube">
+            <div class="cube-face face-front">IG</div>
+            <div class="cube-face face-back">UNITY</div>
+            <div class="cube-face face-right">DEV</div>
+            <div class="cube-face face-left">C#</div>
+            <div class="cube-face face-top">PLAY</div>
+            <div class="cube-face face-bottom">3D</div>
         </div>
     </div>
-</section>
 
-<!-- Секция с сообществом (параллелограмм ссылка на Telegram) -->
-<section id="component">
-    <div class="parallax-layer" data-speed="0.15">
-        <h2 class="reveal">Сообщество InovareGames</h2>
-        <div class="parallelogram-container reveal">
-            <div class="parallelogram interactive-btn" id="shimmerElement" data-link="https://t.me/+CCf1fwMjUtA1YzAy">
-                <span class="parallelogram-content">Сообщество Inovare</span>
+    <!-- Навигация -->
+    <header class="fixed top-0 inset-x-0 z-50 bg-[#04040a]/80 backdrop-blur-xl border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between">
+            <!-- Логотип -->
+            <a href="#about" class="flex items-center gap-3.5 group interactive-btn">
+                <div class="relative w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-secondary p-[2px] shadow-lg shadow-primary/30 group-hover:shadow-secondary/50 transition-all">
+                    <div class="w-full h-full bg-dark rounded-[10px] flex items-center justify-center overflow-hidden">
+                        <img src="изображение.png" alt="Inovare Games" class="w-full h-full object-cover"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <span class="hidden w-full h-full items-center justify-center font-mono font-black text-base bg-gradient-to-r from-white to-secondary bg-clip-text text-transparent">IG</span>
+                    </div>
+                </div>
+                <div>
+                    <span class="block font-black text-lg sm:text-xl tracking-wider uppercase text-white group-hover:text-secondary transition-colors">Inovare Games</span>
+                    <span class="block font-mono text-[10px] uppercase tracking-[0.2em] text-secondary/80">Indie Game Studio</span>
+                </div>
+            </a>
+
+            <!-- Навигационные ссылки (Десктоп) -->
+            <nav class="hidden md:flex items-center gap-8 text-sm font-bold uppercase tracking-wider text-gray-300">
+                <a href="#about" class="hover:text-secondary transition-colors interactive-btn">Главная</a>
+                <a href="#projects" class="hover:text-secondary transition-colors interactive-btn">Наши игры</a>
+                <a href="#community" class="hover:text-secondary transition-colors interactive-btn">Сообщество</a>
+            </nav>
+
+            <!-- Кнопка Google Play в шапке -->
+            <div class="flex items-center gap-3">
+                <button data-link="https://play.google.com/store/apps/dev?id=6087215676671729050"
+                        class="interactive-btn px-4 sm:px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-secondary/40 text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white flex items-center gap-2 transition-all hover:shadow-[0_0_20px_rgba(0,212,255,0.3)]">
+                    <svg class="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
+                    </svg>
+                    <span>Google Play</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="relative z-10">
+
+        <!-- ===== HERO СЕКЦИЯ ===== -->
+        <section id="about" class="min-h-screen pt-32 pb-20 px-4 sm:px-8 flex items-center">
+            <div class="max-w-7xl mx-auto w-full">
+                <div class="max-w-3xl">
+                    <!-- Бейдж -->
+                    <div class="reveal inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-primary/15 border border-primary/40 mb-6">
+                        <span class="w-2 h-2 rounded-full bg-secondary animate-ping"></span>
+                        <span class="font-mono text-xs font-bold uppercase tracking-widest text-secondary">Белорусский инди-геймдев • Unity</span>
+                    </div>
+
+                    <!-- Заголовок -->
+                    <h1 class="reveal text-4xl sm:text-6xl lg:text-7xl font-black uppercase leading-[1.06] tracking-tight mb-6">
+                        <span class="bg-gradient-to-r from-white via-white to-secondary bg-clip-text text-transparent">Разработка игр,</span><br>
+                        <span class="bg-gradient-to-r from-secondary via-primary to-accent bg-clip-text text-transparent">в которые хотят играть</span>
+                    </h1>
+
+                    <!-- Подзаголовок -->
+                    <p class="reveal text-base sm:text-xl text-gray-300/90 leading-relaxed mb-9 max-w-2xl font-medium">
+                        Молодой белорусский разработчик, создавший <span class="text-white font-bold">«Мурино»</span>, <span class="text-white font-bold">«Село Молочное»</span> и <span class="text-white font-bold">«Газон»</span>. Делаем смелые мобильные игры, атмосферные хорроры, мемные квесты и всё то, чего ждёте именно вы!
+                    </p>
+
+                    <!-- Кнопки действий -->
+                    <div class="reveal flex flex-wrap items-center gap-4 mb-16">
+                        <button data-link="https://play.google.com/store/apps/dev?id=6087215676671729050"
+                                class="neon-btn interactive-btn px-7 sm:px-9 py-4 rounded-2xl font-extrabold text-sm sm:text-base uppercase tracking-wider text-white flex items-center gap-3 shadow-xl">
+                            <span>Профиль разработчика</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/>
+                            </svg>
+                        </button>
+
+                        <a href="#projects"
+                           class="interactive-btn px-7 sm:px-8 py-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 font-bold text-sm sm:text-base uppercase tracking-wider text-white transition-all">
+                            Смотреть игры
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Блок статистики -->
+                <div class="stats-container reveal grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl">
+                    <div class="glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
+                        <div class="font-mono text-xs uppercase tracking-widest text-gray-400 mb-2">Стабильность билдов</div>
+                        <div class="flex items-baseline gap-1">
+                            <span class="stat-number text-4xl sm:text-5xl font-black bg-gradient-to-r from-white to-secondary bg-clip-text text-transparent" data-target="99.9">0</span>
+                            <span class="text-2xl sm:text-3xl font-black text-secondary">%</span>
+                        </div>
+                        <div class="text-xs text-gray-400 mt-2">Успешных запусков на Android</div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
+                        <div class="font-mono text-xs uppercase tracking-widest text-gray-400 mb-2">Аудитория студии</div>
+                        <div class="flex items-baseline gap-1">
+                            <span class="stat-number text-4xl sm:text-5xl font-black bg-gradient-to-r from-white to-secondary bg-clip-text text-transparent" data-target="20,000">0</span>
+                            <span class="text-2xl sm:text-3xl font-black text-accent">+</span>
+                        </div>
+                        <div class="text-xs text-gray-400 mt-2">Активных игроков в Google Play</div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between">
+                        <div class="font-mono text-xs uppercase tracking-widest text-gray-400 mb-2">Портфолио</div>
+                        <div class="flex items-baseline gap-1">
+                            <span class="stat-number text-4xl sm:text-5xl font-black bg-gradient-to-r from-white to-secondary bg-clip-text text-transparent" data-target="7">0</span>
+                            <span class="text-lg font-bold text-primary uppercase ml-1">игр</span>
+                        </div>
+                        <div class="text-xs text-gray-400 mt-2">Выпущенных проектов</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== СЕКЦИЯ ИГР И СКРИНШОТОВ ===== -->
+        <section id="projects" class="py-24 px-4 sm:px-8">
+            <div class="max-w-7xl mx-auto">
+                <!-- Заголовок секции -->
+                <div class="flex flex-col md:flex-row md:items-end justify-between mb-14 gap-6 reveal">
+                    <div>
+                        <div class="font-mono text-xs font-bold uppercase tracking-[0.25em] text-secondary mb-3">// Google Play Showcase</div>
+                        <h2 class="text-3xl sm:text-5xl font-black uppercase tracking-tight">
+                            Главные <span class="bg-gradient-to-r from-secondary to-primary bg-clip-text text-transparent">проекты</span>
+                        </h2>
+                    </div>
+                    <p class="text-sm sm:text-base text-gray-400 max-w-md">
+                        Переключайте скриншоты прямо в карточках, открывайте кадры во весь экран и переходите на страницу игры в Play Маркете.
+                    </p>
+                </div>
+
+                <!-- Сетка из 3 игр: Мурино, Село Молочное, Газон -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+                    <!-- ==================== КАРТОЧКА 1: МУРИНО ==================== -->
+                    <article class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between reveal group">
+                        <div>
+                            <!-- Галерея скриншотов -->
+                            <div class="relative rounded-2xl overflow-hidden bg-black/60 border border-white/10 aspect-[16/10] mb-4">
+                                <img id="preview-murino"
+                                     src=""
+                                     alt="Скриншот игры Мурино"
+                                     class="w-full h-full object-cover transition-all duration-500 group-hover:scale-105 cursor-zoom-in"
+                                     onclick="openLightbox('murino')">
+
+                                <!-- Бейдж жанра -->
+                                <div class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-accent/40 font-mono text-[11px] font-bold uppercase tracking-wider text-accent">
+                                    Хоррор / Экшен
+                                </div>
+
+                                <!-- Кнопка увеличения -->
+                                <button type="button" onclick="openLightbox('murino')" title="Открыть скриншот"
+                                        class="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/70 hover:bg-secondary hover:text-dark text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"/>
+                                    </svg>
+                                </button>
+
+                                <!-- Счётчик кадров -->
+                                <div id="counter-murino" class="absolute bottom-2.5 right-3 px-2.5 py-0.5 rounded-md bg-black/75 font-mono text-[11px] text-gray-300 border border-white/10">
+                                    1 / 3
+                                </div>
+                            </div>
+
+                            <!-- Миниатюры скриншотов из Play Market -->
+                            <div class="grid grid-cols-3 gap-2.5 mb-6" id="thumbs-murino"></div>
+
+                            <!-- Название и описание -->
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <h3 class="text-2xl font-black uppercase tracking-wide text-white group-hover:text-secondary transition-colors">Мурино</h3>
+                                <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-white/5 text-gray-300 border border-white/10">Android</span>
+                            </div>
+                            <p class="text-sm text-gray-300/90 leading-relaxed mb-6">
+                                Хоррор-экшен с атмосферой отчаяния и потерянности в бесконечных панельках, но с надеждой на будущее. Исследуй мрачные подъезды и выживи.
+                            </p>
+                        </div>
+
+                        <!-- Кнопка Google Play -->
+                        <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.Murino"
+                                class="neon-btn interactive-btn w-full py-3.5 px-5 rounded-xl font-extrabold text-sm uppercase tracking-wider text-white flex items-center justify-center gap-2.5">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
+                            </svg>
+                            <span>Скачать в Play Маркете</span>
+                        </button>
+                    </article>
+
+                    <!-- ==================== КАРТОЧКА 2: СЕЛО МОЛОЧНОЕ ==================== -->
+                    <article class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between reveal group">
+                        <div>
+                            <!-- Галерея скриншотов -->
+                            <div class="relative rounded-2xl overflow-hidden bg-black/60 border border-white/10 aspect-[16/10] mb-4">
+                                <img id="preview-selo"
+                                     src=""
+                                     alt="Скриншот игры Село Молочное"
+                                     class="w-full h-full object-cover transition-all duration-500 group-hover:scale-105 cursor-zoom-in"
+                                     onclick="openLightbox('selo')">
+
+                                <!-- Бейдж жанра -->
+                                <div class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-secondary/40 font-mono text-[11px] font-bold uppercase tracking-wider text-secondary">
+                                    Квест / Survival
+                                </div>
+
+                                <!-- Кнопка увеличения -->
+                                <button type="button" onclick="openLightbox('selo')" title="Открыть скриншот"
+                                        class="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/70 hover:bg-secondary hover:text-dark text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"/>
+                                    </svg>
+                                </button>
+
+                                <!-- Счётчик кадров -->
+                                <div id="counter-selo" class="absolute bottom-2.5 right-3 px-2.5 py-0.5 rounded-md bg-black/75 font-mono text-[11px] text-gray-300 border border-white/10">
+                                    1 / 3
+                                </div>
+                            </div>
+
+                            <!-- Миниатюры скриншотов из Play Market -->
+                            <div class="grid grid-cols-3 gap-2.5 mb-6" id="thumbs-selo"></div>
+
+                            <!-- Название и описание -->
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <h3 class="text-2xl font-black uppercase tracking-wide text-white group-hover:text-secondary transition-colors">Село Молочное</h3>
+                                <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-white/5 text-gray-300 border border-white/10">Android</span>
+                            </div>
+                            <p class="text-sm text-gray-300/90 leading-relaxed mb-6">
+                                Квест-survival с нелинейным сюжетом и динамическими событиями, с вашими любимыми героями мемов. Выполняй задания и раскрой тайны деревни!
+                            </p>
+                        </div>
+
+                        <!-- Кнопка Google Play -->
+                        <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.CeloMolochnoe"
+                                class="neon-btn interactive-btn w-full py-3.5 px-5 rounded-xl font-extrabold text-sm uppercase tracking-wider text-white flex items-center justify-center gap-2.5">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
+                            </svg>
+                            <span>Скачать в Play Маркете</span>
+                        </button>
+                    </article>
+
+                    <!-- ==================== КАРТОЧКА 3: ГАЗОН ==================== -->
+                    <article class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between reveal group">
+                        <div>
+                            <!-- Галерея скриншотов -->
+                            <div class="relative rounded-2xl overflow-hidden bg-black/60 border border-white/10 aspect-[16/10] mb-4">
+                                <img id="preview-gazon"
+                                     src=""
+                                     alt="Скриншот игры Газон"
+                                     class="w-full h-full object-cover transition-all duration-500 group-hover:scale-105 cursor-zoom-in"
+                                     onclick="openLightbox('gazon')">
+
+                                <!-- Бейдж жанра -->
+                                <div class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-emerald-400/40 font-mono text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                                    Аркада / Симулятор
+                                </div>
+
+                                <!-- Кнопка увеличения -->
+                                <button type="button" onclick="openLightbox('gazon')" title="Открыть скриншот"
+                                        class="absolute top-3 right-3 w-8 h-8 rounded-lg bg-black/70 hover:bg-secondary hover:text-dark text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-colors">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607zM10.5 7.5v6m3-3h-6"/>
+                                    </svg>
+                                </button>
+
+                                <!-- Счётчик кадров -->
+                                <div id="counter-gazon" class="absolute bottom-2.5 right-3 px-2.5 py-0.5 rounded-md bg-black/75 font-mono text-[11px] text-gray-300 border border-white/10">
+                                    1 / 3
+                                </div>
+                            </div>
+
+                            <!-- Миниатюры скриншотов из Play Market -->
+                            <div class="grid grid-cols-3 gap-2.5 mb-6" id="thumbs-gazon"></div>
+
+                            <!-- Название и описание -->
+                            <div class="flex items-center justify-between gap-2 mb-2.5">
+                                <h3 class="text-2xl font-black uppercase tracking-wide text-white group-hover:text-secondary transition-colors">Газон</h3>
+                                <span class="font-mono text-xs px-2.5 py-1 rounded-md bg-white/5 text-gray-300 border border-white/10">Android</span>
+                            </div>
+                            <p class="text-sm text-gray-300/90 leading-relaxed mb-6">
+                                Залипательный симулятор стрижки газона: прокачивай газонокосилку, открывай новые участки, собирай ресурсы и наводи идеальный порядок!
+                            </p>
+                        </div>
+
+                        <!-- Кнопка Google Play -->
+                        <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.gazon"
+                                class="neon-btn interactive-btn w-full py-3.5 px-5 rounded-xl font-extrabold text-sm uppercase tracking-wider text-white flex items-center justify-center gap-2.5">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M3,20.5V3.5C3,2.91 3.34,2.39 3.84,2.15L13.69,12L3.84,21.85C3.34,21.6 3,21.09 3,20.5M16.81,15.12L6.05,21.34L14.54,12.85L16.81,15.12M20.16,10.81C20.5,11.08 20.75,11.5 20.75,12C20.75,12.5 20.53,12.9 20.18,13.18L17.89,14.5L15.39,12L17.89,9.5L20.16,10.81M6.05,2.66L16.81,8.88L14.54,11.15L6.05,2.66Z"/>
+                            </svg>
+                            <span>Скачать в Play Маркете</span>
+                        </button>
+                    </article>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== СЕКЦИЯ СООБЩЕСТВА ===== -->
+        <section id="community" class="py-24 px-4 sm:px-8">
+            <div class="max-w-7xl mx-auto">
+                <div class="glass-card rounded-3xl p-8 sm:p-14 border border-primary/30 relative overflow-hidden reveal">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                        <div class="lg:col-span-7">
+                            <div class="font-mono text-xs font-bold uppercase tracking-[0.25em] text-accent mb-3">// Telegram Community</div>
+                            <h2 class="text-3xl sm:text-5xl font-black uppercase tracking-tight mb-4">
+                                Стань частью <span class="bg-gradient-to-r from-secondary to-accent bg-clip-text text-transparent">Inovare Games</span>
+                            </h2>
+                            <p class="text-gray-300 text-base sm:text-lg leading-relaxed max-w-xl">
+                                Эксклюзивные кадры разработки новых обновлений, голосования за следующие игры, мемы от комьюнити и прямое общение с разработчиком.
+                            </p>
+                        </div>
+
+                        <div class="lg:col-span-5 flex justify-start lg:justify-end">
+                            <div id="shimmerElement"
+                                 data-link="https://t.me/+CCf1fwMjUtA1YzAy"
+                                 class="parallelogram-banner interactive-btn cursor-pointer w-full sm:w-[380px] h-28 rounded-2xl flex items-center justify-center shadow-[0_15px_40px_rgba(0,212,255,0.3)] px-6">
+                                <div class="parallelogram-inner flex items-center gap-4 text-white">
+                                    <div class="w-12 h-12 rounded-xl bg-black/25 backdrop-blur-md flex items-center justify-center">
+                                        <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="font-mono text-[11px] uppercase tracking-widest opacity-85">Официальный канал</div>
+                                        <div class="text-xl sm:text-2xl font-black uppercase tracking-wide">Сообщество IG</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===== ФУТЕР ===== -->
+    <footer class="relative z-10 border-t border-white/10 bg-[#030308]/90 backdrop-blur-lg py-10 px-4 sm:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-3">
+                <span class="font-black uppercase tracking-wider text-white">Inovare Games</span>
+                <span class="text-gray-600">•</span>
+                <span class="text-xs text-gray-400">Разработка мобильных игр</span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-6 text-xs font-bold uppercase tracking-wider text-gray-400">
+                <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.Murino" class="hover:text-secondary transition-colors interactive-btn">Мурино</button>
+                <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.CeloMolochnoe" class="hover:text-secondary transition-colors interactive-btn">Село Молочное</button>
+                <button data-link="https://play.google.com/store/apps/details?id=com.InovareGames.gazon" class="hover:text-secondary transition-colors interactive-btn">Газон</button>
+                <button data-link="https://t.me/+CCf1fwMjUtA1YzAy" class="hover:text-accent transition-colors interactive-btn">Telegram</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===== МОДАЛЬНОЕ ОКНО ПРОСМОТРА СКРИНШОТОВ (LIGHTBOX) ===== -->
+    <div id="lightbox-modal" class="fixed inset-0 z-[15000] bg-black/90 backdrop-blur-xl hidden items-center justify-center p-4 sm:p-8" onclick="closeLightbox(event)">
+        <div class="relative max-w-4xl w-full bg-[#0b0b18] border border-secondary/40 rounded-3xl p-4 sm:p-6 shadow-[0_0_60px_rgba(0,212,255,0.25)]" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <span id="lightbox-game-title" class="font-black uppercase text-lg sm:text-xl text-white"></span>
+                    <span id="lightbox-caption" class="block font-mono text-xs text-secondary"></span>
+                </div>
+                <button type="button" onclick="closeLightbox()" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-accent text-white flex items-center justify-center transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="relative rounded-2xl overflow-hidden bg-black aspect-[16/10] border border-white/10">
+                <img id="lightbox-img" src="" alt="Просмотр скриншота" class="w-full h-full object-cover">
+
+                <!-- Стрелки переключения -->
+                <button type="button" onclick="stepLightbox(-1)" class="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 hover:bg-primary text-white flex items-center justify-center border border-white/20 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+                    </svg>
+                </button>
+                <button type="button" onclick="stepLightbox(1)" class="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/70 hover:bg-primary text-white flex items-center justify-center border border-white/20 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-4">
+                <span id="lightbox-counter" class="font-mono text-xs text-gray-400">Кадр 1 из 3</span>
+                <button id="lightbox-play-btn" data-link="" class="neon-btn interactive-btn px-6 py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider text-white">
+                    Открыть в Google Play →
+                </button>
             </div>
         </div>
     </div>
-</section>
 
-<!-- Секция проектов (игровые карточки с data-link) -->
-<section id="projects">
-    <div class="parallax-layer" data-speed="0.25">
-        <h2 class="reveal">Главные проекты</h2>
-        <div class="grid">
-            <!-- карточка Мурино -->
-            <div class="card interactive-btn reveal game-card"
-                 data-link="https://play.google.com/store/apps/details?id=com.InovareGames.Murino">
-                <h3>МУРИНО</h3>
-                <p>Хоррор-экшен с атмосферой отчаяния и потерянности, но с надеждой на будущее.</p>
-                <div class="launch-label">▶ ИГРАТЬ</div>
-            </div>
-            <!-- карточка Село Молочное -->
-            <div class="card interactive-btn reveal game-card"
-                 data-link="https://play.google.com/store/apps/details?id=com.InovareGames.CeloMolochnoe">
-                <h3>СЕЛО МОЛОЧНОЕ</h3>
-                <p>Квест-survival с нелинейным сюжетом и динамическими событиями, с вашими любимыми героями мемов.</p>
-                <div class="launch-label">▶ ИГРАТЬ</div>
-            </div>
-        </div>
+    <!-- ===== ГЕЙМЕРСКИЙ ОВЕРЛЕЙ ПЕРЕХОДА ===== -->
+    <div id="game-transition">
+        <div class="scanlines"></div>
+        <div class="font-mono text-xs uppercase tracking-[0.35em] text-secondary mb-3 animate-pulse">INOVARE ENGINE // CONNECTING</div>
+        <div class="glitch-text text-3xl sm:text-5xl uppercase">ЗАГРУЗКА...</div>
     </div>
-</section>
 
-<!-- ГЕЙМЕРСКИЙ ОВЕРЛЕЙ -->
-<div id="game-transition">
-    <div class="scanlines"></div>
-    <div class="glitch-text">Загрузка...</div>
-</div>
+    <script>
+        // =========================================================================
+        // 1. ГЕНЕРАТОР ВЫСОКОДЕТАЛИЗИРОВАННЫХ ИГРОВЫХ СКРИНШОТОВ (С ПОДДЕРЖКОЙ PLAY MARKET URL)
+        // =========================================================================
+        // Примечание: здесь сгенерированы стилизованные игровые кадры для каждой игры.
+        // Если вы захотите подставить прямые ссылки из Google Play (play-lh.googleusercontent.com/...),
+        // просто замените поле `url` в массиве ниже!
 
-<!-- ОСНОВНОЙ СКРИПТ (с учётом исправлений статистики) -->
-<script>
-    // ==== ИНИЦИАЛИЗАЦИЯ КАНВАСОВ И ЧАСТИЦ ====
-    const bgCanvas = document.getElementById('bg-canvas');
-    const bgCtx = bgCanvas.getContext('2d');
-    const clickCanvas = document.getElementById('click-canvas');
-    const clickCtx = clickCanvas.getContext('2d');
+        function renderGameSceneDataURL(theme, variant) {
+            const c = document.createElement('canvas');
+            c.width = 800;
+            c.height = 500;
+            const ctx = c.getContext('2d');
 
-    let width, height;
+            if (theme === 'murino') {
+                // Мрачная ночная атмосфера панельного Мурино
+                const grad = ctx.createLinearGradient(0, 0, 0, 500);
+                grad.addColorStop(0, '#050712');
+                grad.addColorStop(0.6, '#11162b');
+                grad.addColorStop(1, '#090a10');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 800, 500);
 
-    function resize() {
-        width = window.innerWidth;
-        height = window.innerHeight;
-        bgCanvas.width = width;
-        bgCanvas.height = height;
-        clickCanvas.width = width;
-        clickCanvas.height = height;
-    }
+                // Луна / туманное свечение
+                const moon = ctx.createRadialGradient(620, 110, 10, 620, 110, 180);
+                moon.addColorStop(0, 'rgba(180, 210, 255, 0.35)');
+                moon.addColorStop(1, 'rgba(180, 210, 255, 0)');
+                ctx.fillStyle = moon;
+                ctx.fillRect(0, 0, 800, 500);
 
-    window.addEventListener('resize', resize);
-    resize();
+                // Многоэтажки (панельки)
+                const buildings = [
+                    { x: 40, y: 70, w: 180, h: 430 },
+                    { x: 250, y: 30, w: 220, h: 470 },
+                    { x: 510, y: 90, w: 240, h: 410 }
+                ];
+                buildings.forEach((b, idx) => {
+                    ctx.fillStyle = idx === 1 ? '#0d101d' : '#080a14';
+                    ctx.fillRect(b.x, b.y, b.w, b.h);
+                    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+                    ctx.strokeRect(b.x, b.y, b.w, b.h);
 
-    // Фоновые частицы
-    const bgParticles = [];
-    const particleCount = 100;
+                    // Окна панелек
+                    for (let wy = b.y + 20; wy < 460; wy += 32) {
+                        for (let wx = b.x + 18; wx < b.x + b.w - 25; wx += 34) {
+                            const lit = ((wx + wy + variant * 17) % 11 === 0);
+                            ctx.fillStyle = lit ? (variant === 2 ? 'rgba(255, 45, 95, 0.75)' : 'rgba(255, 214, 102, 0.7)') : 'rgba(20, 28, 48, 0.8)';
+                            ctx.fillRect(wx, wy, 18, 20);
+                        }
+                    }
+                });
 
-    for (let i = 0; i < particleCount; i++) {
-        bgParticles.push({
-            x: Math.random() * width,
-            y: Math.random() * height,
-            r: Math.random() * 2 + 0.5,
-            dx: (Math.random() - 0.5) * 0.5,
-            dy: (Math.random() - 0.5) * 0.5,
-            color: Math.random() > 0.5 ? '#3A35FF' : '#00D4FF'
-        });
-    }
+                // Луч фонарика и HUD
+                const beam = ctx.createRadialGradient(400, 380, 10, 400, 260, 260);
+                beam.addColorStop(0, 'rgba(0, 212, 255, 0.25)');
+                beam.addColorStop(1, 'rgba(0, 212, 255, 0)');
+                ctx.fillStyle = beam;
+                ctx.fillRect(0, 0, 800, 500);
 
-    function drawBgParticles() {
-        bgCtx.clearRect(0, 0, width, height);
-        bgParticles.forEach(p => {
-            bgCtx.beginPath();
-            bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            bgCtx.fillStyle = p.color;
-            bgCtx.fill();
-            p.x += p.dx;
-            p.y += p.dy;
-            if (p.x < 0) p.x = width;
-            if (p.x > width) p.x = 0;
-            if (p.y < 0) p.y = height;
-            if (p.y > height) p.y = 0;
-        });
-    }
+                // Игровой интерфейс (HUD)
+                ctx.fillStyle = 'rgba(255, 0, 122, 0.85)';
+                ctx.fillRect(28, 28, 160 - variant * 25, 10);
+                ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+                ctx.strokeRect(28, 28, 160, 10);
 
-    // Частицы от кликов
-    const clickParticles = [];
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 14px monospace';
+                const labels = ['МУРИНО // ПОДЪЕЗД №4', 'МУРИНО // НОЧНОЙ ДВОР', 'МУРИНО // ВЫХОД К МЕТРО'];
+                ctx.fillText(labels[variant], 28, 60);
+            }
 
-    function createClickParticles(x, y) {
-        const amount = 30;
-        for (let i = 0; i < amount; i++) {
-            clickParticles.push({
-                x: x,
-                y: y,
-                r: Math.random() * 3 + 1,
-                dx: (Math.random() - 0.5) * 10,
-                dy: (Math.random() - 0.5) * 10,
-                life: 1,
-                decay: Math.random() * 0.02 + 0.01,
-                color: Math.random() > 0.5 ? '#FF007A' : '#00D4FF'
+            if (theme === 'selo') {
+                // Атмосферное Село Молочное (закат / мемы / деревня)
+                const sky = ctx.createLinearGradient(0, 0, 0, 340);
+                if (variant === 0) {
+                    sky.addColorStop(0, '#1e3c72');
+                    sky.addColorStop(1, '#f39c12');
+                } else if (variant === 1) {
+                    sky.addColorStop(0, '#0f2027');
+                    sky.addColorStop(1, '#2c5364');
+                } else {
+                    sky.addColorStop(0, '#2b5876');
+                    sky.addColorStop(1, '#4e4376');
+                }
+                ctx.fillStyle = sky;
+                ctx.fillRect(0, 0, 800, 500);
+
+                // Холмы и поле
+                ctx.fillStyle = '#1b4332';
+                ctx.beginPath();
+                ctx.moveTo(0, 320);
+                ctx.quadraticCurveTo(250, 260, 500, 310);
+                ctx.quadraticCurveTo(680, 340, 800, 290);
+                ctx.lineTo(800, 500);
+                ctx.lineTo(0, 500);
+                ctx.fill();
+
+                // Деревенский домик
+                ctx.fillStyle = '#5c3a21';
+                ctx.fillRect(140 + variant * 60, 240, 150, 105);
+                // Крыша
+                ctx.fillStyle = '#8d2b2b';
+                ctx.beginPath();
+                ctx.moveTo(125 + variant * 60, 240);
+                ctx.lineTo(215 + variant * 60, 180);
+                ctx.lineTo(305 + variant * 60, 240);
+                ctx.closePath();
+                ctx.fill();
+                // Светящееся окно
+                ctx.fillStyle = '#ffd166';
+                ctx.fillRect(190 + variant * 60, 270, 42, 42);
+
+                // Забор
+                ctx.fillStyle = '#7f5539';
+                for (let fx = 30; fx < 770; fx += 28) {
+                    ctx.fillRect(fx, 330, 12, 55);
+                }
+                ctx.fillRect(20, 345, 760, 8);
+
+                // Игровой квест-бар
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+                ctx.roundRect ? ctx.roundRect(24, 22, 310, 48, 10) : ctx.fillRect(24, 22, 310, 48);
+                ctx.fill();
+                ctx.fillStyle = '#00D4FF';
+                ctx.font = 'bold 14px monospace';
+                const quests = ['КВЕСТ: ПРИНЕСТИ МОЛОКО', 'КВЕСТ: ВСТРЕЧА С ЛЕГЕНДОЙ', 'КВЕСТ: ВЫЖИТЬ ДО УТРА'];
+                ctx.fillText(quests[variant], 40, 51);
+            }
+
+            if (theme === 'gazon') {
+                // Яркий стильный симулятор стрижки газона
+                ctx.fillStyle = '#14532d';
+                ctx.fillRect(0, 0, 800, 500);
+
+                // Полосы постриженного и высокого газона
+                for (let row = 0; row < 10; row++) {
+                    const y = row * 50;
+                    const mowed = row < (4 + variant * 2);
+                    ctx.fillStyle = mowed
+                        ? (row % 2 === 0 ? '#22c55e' : '#16a34a')
+                        : (row % 2 === 0 ? '#15803d' : '#166534');
+                    ctx.fillRect(0, y, 800, 50);
+
+                    if (!mowed) {
+                        // Травинки
+                        ctx.fillStyle = '#4ade80';
+                        for (let gx = 15; gx < 790; gx += 26) {
+                            ctx.fillRect(gx, y + 12, 4, 18);
+                            ctx.fillRect(gx + 8, y + 20, 4, 16);
+                        }
+                    }
+                }
+
+                // Дорожка и клумба
+                ctx.fillStyle = '#d6d3d1';
+                ctx.fillRect(620, 0, 90, 500);
+
+                // Газонокосилка игрока
+                const mx = 180 + variant * 150;
+                const my = 180 + variant * 70;
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                ctx.fillRect(mx - 6, my + 8, 84, 58);
+
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(mx, my, 76, 52);
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(mx + 14, my + 10, 36, 32);
+                // Ручка косилки
+                ctx.strokeStyle = '#e5e7eb';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(mx, my + 10);
+                ctx.lineTo(mx - 35, my - 12);
+                ctx.lineTo(mx - 35, my + 62);
+                ctx.lineTo(mx, my + 42);
+                ctx.stroke();
+
+                // HUD прогресса стрижки
+                ctx.fillStyle = 'rgba(4, 4, 10, 0.78)';
+                ctx.fillRect(24, 22, 260, 46);
+                ctx.fillStyle = '#4ade80';
+                ctx.font = 'bold 15px monospace';
+                const pct = ['ГАЗОН: 42% • УР. 1', 'ГАЗОН: 76% • ТУРБО-НОЖ', 'ГАЗОН: 98% • ИДЕАЛЬНО!'];
+                ctx.fillText(pct[variant], 38, 50);
+            }
+
+            return c.toDataURL('image/png');
+        }
+
+        const gamesGallery = {
+            murino: {
+                title: 'МУРИНО',
+                playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.Murino',
+                activeIndex: 0,
+                shots: [
+                    { url: renderGameSceneDataURL('murino', 0), caption: 'Мрачные многоэтажки и атмосфера безысходности' },
+                    { url: renderGameSceneDataURL('murino', 1), caption: 'Ночное исследование дворов Мурино' },
+                    { url: renderGameSceneDataURL('murino', 2), caption: 'Поиск выхода и выживание в лабиринте' }
+                ]
+            },
+            selo: {
+                title: 'СЕЛО МОЛОЧНОЕ',
+                playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.CeloMolochnoe',
+                activeIndex: 0,
+                shots: [
+                    { url: renderGameSceneDataURL('selo', 0), caption: 'Открытый мир деревни и сюжетные квесты' },
+                    { url: renderGameSceneDataURL('selo', 1), caption: 'Нелинейные события и любимые герои мемов' },
+                    { url: renderGameSceneDataURL('selo', 2), caption: 'Ночной режим выживания в Селе Молочном' }
+                ]
+            },
+            gazon: {
+                title: 'ГАЗОН',
+                playUrl: 'https://play.google.com/store/apps/details?id=com.InovareGames.gazon',
+                activeIndex: 0,
+                shots: [
+                    { url: renderGameSceneDataURL('gazon', 0), caption: 'Идеальные ровные линии стрижки газона' },
+                    { url: renderGameSceneDataURL('gazon', 1), caption: 'Прокачка газонокосилки и новые локации' },
+                    { url: renderGameSceneDataURL('gazon', 2), caption: 'Завершение участка на 100% и награды' }
+                ]
+            }
+        };
+
+        function selectGameShot(gameKey, index) {
+            const game = gamesGallery[gameKey];
+            if (!game) return;
+            game.activeIndex = index;
+
+            const previewImg = document.getElementById(`preview-${gameKey}`);
+            const counterEl = document.getElementById(`counter-${gameKey}`);
+            const thumbsContainer = document.getElementById(`thumbs-${gameKey}`);
+
+            if (previewImg) previewImg.src = game.shots[index].url;
+            if (counterEl) counterEl.textContent = `${index + 1} / ${game.shots.length}`;
+
+            if (thumbsContainer) {
+                Array.from(thumbsContainer.children).forEach((btn, i) => {
+                    if (i === index) {
+                        btn.classList.add('active-thumb');
+                    } else {
+                        btn.classList.remove('active-thumb');
+                    }
+                });
+            }
+        }
+
+        function initGalleries() {
+            Object.keys(gamesGallery).forEach(gameKey => {
+                const game = gamesGallery[gameKey];
+                const thumbsContainer = document.getElementById(`thumbs-${gameKey}`);
+                if (!thumbsContainer) return;
+
+                thumbsContainer.innerHTML = '';
+                game.shots.forEach((shot, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `thumb-btn relative rounded-xl overflow-hidden aspect-[16/10] border-2 border-white/10 transition-all cursor-pointer ${idx === 0 ? 'active-thumb' : 'opacity-75 hover:opacity-100'}`;
+                    btn.innerHTML = `<img src="${shot.url}" alt="Кадр ${idx + 1}" class="w-full h-full object-cover">`;
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        selectGameShot(gameKey, idx);
+                    });
+                    thumbsContainer.appendChild(btn);
+                });
+
+                selectGameShot(gameKey, 0);
             });
         }
-    }
 
-    function drawClickParticles() {
-        clickCtx.clearRect(0, 0, width, height);
-        for (let i = clickParticles.length - 1; i >= 0; i--) {
-            const p = clickParticles[i];
-            clickCtx.beginPath();
-            clickCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            let alphaHex = Math.floor(p.life * 255).toString(16).padStart(2, '0');
-            clickCtx.fillStyle = p.color + alphaHex;
-            clickCtx.fill();
-            p.x += p.dx;
-            p.y += p.dy;
-            p.dy += 0.2; // гравитация
-            p.life -= p.decay;
-            if (p.life <= 0) {
-                clickParticles.splice(i, 1);
-            }
+        // =========================================================================
+        // 2. ЛАЙТБОКС ДЛЯ ПРОСМОТРА СКРИНШОТОВ
+        // =========================================================================
+        let currentLightboxGame = 'murino';
+        let currentLightboxIndex = 0;
+
+        function openLightbox(gameKey) {
+            currentLightboxGame = gameKey;
+            currentLightboxIndex = gamesGallery[gameKey].activeIndex;
+            updateLightboxUI();
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
-    }
 
-    function animate() {
-        drawBgParticles();
-        drawClickParticles();
-        requestAnimationFrame(animate);
-    }
-    animate();
-
-    // клик по документу создаёт частицы
-    document.addEventListener('click', (e) => {
-        createClickParticles(e.clientX, e.clientY);
-    });
-
-    // интерактивные элементы тоже создают частицы
-    const interactives = document.querySelectorAll('.interactive-btn');
-    interactives.forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            const rect = btn.getBoundingClientRect();
-            createClickParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        });
-    });
-
-    // ==== 3D КУБ И ПАРАЛЛАКС ====
-    const cube = document.getElementById('cube');
-    const parallaxLayers = document.querySelectorAll('.parallax-layer');
-
-    window.addEventListener('scroll', () => {
-        const scrollY = window.scrollY;
-        if (cube) {
-            cube.style.transform = `rotateX(${scrollY * 0.2}deg) rotateY(${scrollY * 0.3}deg)`;
+        function closeLightbox(e) {
+            if (e && e.target !== e.currentTarget) return;
+            const modal = document.getElementById('lightbox-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
-        parallaxLayers.forEach(layer => {
-            const speed = layer.getAttribute('data-speed') || 0;
-            const yPos = -(scrollY * speed);
-            layer.style.transform = `translateY(${yPos}px)`;
-        });
-    });
 
-    // ==== REVEAL АНИМАЦИЯ (Intersection Observer) ====
-    const reveals = document.querySelectorAll('.reveal');
-    const observerOptions = {
-        threshold: 0.1,
-        rootMargin: "0px 0px -50px 0px"
-    };
+        function stepLightbox(dir) {
+            const game = gamesGallery[currentLightboxGame];
+            currentLightboxIndex = (currentLightboxIndex + dir + game.shots.length) % game.shots.length;
+            selectGameShot(currentLightboxGame, currentLightboxIndex);
+            updateLightboxUI();
+        }
 
-    const revealOnScroll = new IntersectionObserver(function(entries, observer) {
-        entries.forEach(entry => {
-            if (!entry.isIntersecting) return;
-            entry.target.classList.add('active');
-            if (entry.target.classList.contains('stats-container')) {
-                animateNumbers();
+        function updateLightboxUI() {
+            const game = gamesGallery[currentLightboxGame];
+            const shot = game.shots[currentLightboxIndex];
+            document.getElementById('lightbox-game-title').textContent = game.title;
+            document.getElementById('lightbox-caption').textContent = shot.caption;
+            document.getElementById('lightbox-img').src = shot.url;
+            document.getElementById('lightbox-counter').textContent = `Кадр ${currentLightboxIndex + 1} из ${game.shots.length}`;
+            document.getElementById('lightbox-play-btn').setAttribute('data-link', game.playUrl);
+        }
+
+        document.addEventListener('keydown', (e) => {
+            const modal = document.getElementById('lightbox-modal');
+            if (!modal.classList.contains('hidden')) {
+                if (e.key === 'Escape') closeLightbox();
+                if (e.key === 'ArrowRight') stepLightbox(1);
+                if (e.key === 'ArrowLeft') stepLightbox(-1);
             }
-            observer.unobserve(entry.target);
         });
-    }, observerOptions);
 
-    reveals.forEach(el => revealOnScroll.observe(el));
+        // =========================================================================
+        // 3. КАНВАС ЧАСТИЦ СОЗВЕЗДИЙ И ВСПЫШЕК ПРИ КЛИКЕ
+        // =========================================================================
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        const clickCanvas = document.getElementById('click-canvas');
+        const clickCtx = clickCanvas.getContext('2d');
 
-    function animateNumbers() {
-        const counters = document.querySelectorAll('.stat-number');
-        counters.forEach(counter => {
-            // Получаем target, удаляем всё кроме цифр и точки
-            let targetRaw = counter.getAttribute('data-target');
-            let target = parseFloat(targetRaw.replace(/[^\d.]/g, ''));
-            if (isNaN(target)) target = 0;
+        let width, height;
 
-            const updateCount = () => {
-                let count = parseFloat(counter.innerText.replace(/[^\d.]/g, '')) || 0;
-                const inc = target / 200;
-                if (count < target) {
-                    let newVal = count + inc;
-                    // отображаем целое или дробное в зависимости от исходного
-                    if (Number.isInteger(target) && targetRaw.indexOf('.') === -1) {
-                        counter.innerText = Math.ceil(newVal);
-                    } else {
-                        counter.innerText = newVal.toFixed(1);
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            bgCanvas.width = width;
+            bgCanvas.height = height;
+            clickCanvas.width = width;
+            clickCanvas.height = height;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        const bgParticles = [];
+        const particleCount = window.innerWidth < 768 ? 45 : 85;
+
+        for (let i = 0; i < particleCount; i++) {
+            bgParticles.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2 + 0.6,
+                dx: (Math.random() - 0.5) * 0.45,
+                dy: (Math.random() - 0.5) * 0.45,
+                color: Math.random() > 0.5 ? '#3A35FF' : '#00D4FF'
+            });
+        }
+
+        function drawBgParticles() {
+            bgCtx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < bgParticles.length; i++) {
+                const p = bgParticles[i];
+                bgCtx.beginPath();
+                bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                bgCtx.fillStyle = p.color;
+                bgCtx.fill();
+
+                p.x += p.dx;
+                p.y += p.dy;
+
+                if (p.x < 0) p.x = width;
+                if (p.x > width) p.x = 0;
+                if (p.y < 0) p.y = height;
+                if (p.y > height) p.y = 0;
+
+                // Тонкие линии между близкими частицами
+                for (let j = i + 1; j < bgParticles.length; j++) {
+                    const p2 = bgParticles[j];
+                    const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (dist < 115) {
+                        bgCtx.beginPath();
+                        bgCtx.moveTo(p.x, p.y);
+                        bgCtx.lineTo(p2.x, p2.y);
+                        bgCtx.strokeStyle = `rgba(0, 212, 255, ${(1 - dist / 115) * 0.14})`;
+                        bgCtx.lineWidth = 0.8;
+                        bgCtx.stroke();
                     }
-                    setTimeout(updateCount, 10);
-                } else {
-                    counter.innerText = targetRaw; // возвращаем исходный формат (например 99.9)
                 }
-            };
-            updateCount();
-        });
-    }
+            }
+        }
 
-    // ==== ЭФФЕКТЫ ДЛЯ ПАРАЛЛЕЛОГРАММА ====
-    const parallelogram = document.getElementById('shimmerElement');
-    if (parallelogram) {
-        parallelogram.addEventListener('mousemove', (e) => {
-            const rect = parallelogram.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-            const rotateX = ((y - centerY) / centerY) * -15;
-            const rotateY = ((x - centerX) / centerX) * 15;
-            parallelogram.style.transform = `skewX(-20deg) perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-        });
-        parallelogram.addEventListener('mouseleave', () => {
-            parallelogram.style.transform = `skewX(-20deg) perspective(1000px) rotateX(0) rotateY(0)`;
-        });
-    }
+        const clickParticles = [];
 
-    // ==== ХОВЕР-ЭФФЕКТ ДЛЯ КАРТОЧЕК (позиция мыши) ====
-    document.querySelectorAll('.card').forEach(card => {
-        card.addEventListener('mousemove', e => {
-            const rect = card.getBoundingClientRect();
-            card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
-            card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        function createClickParticles(x, y) {
+            const amount = 26;
+            for (let i = 0; i < amount; i++) {
+                clickParticles.push({
+                    x: x,
+                    y: y,
+                    r: Math.random() * 3 + 1.2,
+                    dx: (Math.random() - 0.5) * 9,
+                    dy: (Math.random() - 0.5) * 9,
+                    life: 1,
+                    decay: Math.random() * 0.025 + 0.015,
+                    color: Math.random() > 0.5 ? '#FF007A' : '#00D4FF'
+                });
+            }
+        }
+
+        function drawClickParticles() {
+            clickCtx.clearRect(0, 0, width, height);
+            for (let i = clickParticles.length - 1; i >= 0; i--) {
+                const p = clickParticles[i];
+                clickCtx.beginPath();
+                clickCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                const alphaHex = Math.max(0, Math.floor(p.life * 255)).toString(16).padStart(2, '0');
+                clickCtx.fillStyle = p.color + alphaHex;
+                clickCtx.fill();
+
+                p.x += p.dx;
+                p.y += p.dy;
+                p.dy += 0.18;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    clickParticles.splice(i, 1);
+                }
+            }
+        }
+
+        function animate() {
+            drawBgParticles();
+            drawClickParticles();
+            requestAnimationFrame(animate);
+        }
+
+        document.addEventListener('click', (e) => {
+            createClickParticles(e.clientX, e.clientY);
         });
-    });
 
-    // ===== ГЕЙМЕРСКИЙ ПЕРЕХОД для всех элементов с data-link =====
-    const transition = document.getElementById('game-transition');
+        // =========================================================================
+        // 4. 3D КУБ, ПОДСВЕТКА КАРТОЧЕК И 3D-НАКЛОН ПАРАЛЛЕЛОГРАММА
+        // =========================================================================
+        const cube = document.getElementById('cube');
+        let mouseXNorm = 0;
+        let mouseYNorm = 0;
 
-    document.querySelectorAll('[data-link]').forEach(card => {
-        card.addEventListener('click', function (e) {
-            const link = this.getAttribute('data-link');
+        function updateCubeTransform() {
+            if (!cube) return;
+            const scrollY = window.scrollY;
+            const rotX = scrollY * 0.18 + mouseYNorm * 25;
+            const rotY = scrollY * 0.28 + mouseXNorm * 25;
+            cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+        }
+
+        window.addEventListener('scroll', updateCubeTransform, { passive: true });
+        window.addEventListener('mousemove', (e) => {
+            mouseXNorm = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseYNorm = (e.clientY / window.innerHeight - 0.5) * -2;
+            updateCubeTransform();
+        }, { passive: true });
+
+        document.querySelectorAll('.glass-card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+            });
+        });
+
+        const parallelogram = document.getElementById('shimmerElement');
+        if (parallelogram) {
+            parallelogram.addEventListener('mousemove', (e) => {
+                const rect = parallelogram.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rotateX = ((y - rect.height / 2) / (rect.height / 2)) * -12;
+                const rotateY = ((x - rect.width / 2) / (rect.width / 2)) * 12;
+                const skew = window.innerWidth <= 640 ? -5 : -12;
+                parallelogram.style.transform = `skewX(${skew}deg) perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+            });
+
+            parallelogram.addEventListener('mouseleave', () => {
+                const skew = window.innerWidth <= 640 ? -5 : -12;
+                parallelogram.style.transform = `skewX(${skew}deg) perspective(900px) rotateX(0deg) rotateY(0deg)`;
+            });
+        }
+
+        // =========================================================================
+        // 5. REVEAL АНИМАЦИЯ И СЧЁТЧИКИ СТАТИСТИКИ
+        // =========================================================================
+        const reveals = document.querySelectorAll('.reveal');
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('active');
+                if (entry.target.classList.contains('stats-container')) {
+                    animateNumbers();
+                }
+                observer.unobserve(entry.target);
+            });
+        }, { threshold: 0.12 });
+
+        reveals.forEach(el => revealObserver.observe(el));
+
+        function animateNumbers() {
+            const counters = document.querySelectorAll('.stat-number');
+            counters.forEach(counter => {
+                const targetRaw = counter.getAttribute('data-target');
+                const hasComma = targetRaw.includes(',');
+                const isDecimal = targetRaw.includes('.');
+                const target = parseFloat(targetRaw.replace(/[^\d.]/g, '')) || 0;
+                const duration = 1400;
+                const startTime = performance.now();
+
+                function tick(now) {
+                    const progress = Math.min((now - startTime) / duration, 1);
+                    const ease = 1 - Math.pow(1 - progress, 3);
+                    const current = target * ease;
+
+                    if (isDecimal) {
+                        counter.textContent = current.toFixed(1);
+                    } else {
+                        const rounded = Math.round(current);
+                        counter.textContent = hasComma ? rounded.toLocaleString('en-US') : rounded;
+                    }
+
+                    if (progress < 1) {
+                        requestAnimationFrame(tick);
+                    } else {
+                        counter.textContent = targetRaw;
+                    }
+                }
+                requestAnimationFrame(tick);
+            });
+        }
+
+        // =========================================================================
+        // 6. ГЕЙМЕРСКИЙ ПЕРЕХОД ПРИ КЛИКЕ НА ВНЕШНИЕ ССЫЛКИ (DATA-LINK)
+        // =========================================================================
+        const transition = document.getElementById('game-transition');
+
+        document.addEventListener('click', (e) => {
+            const targetEl = e.target.closest('[data-link]');
+            if (!targetEl) return;
+
+            const link = targetEl.getAttribute('data-link');
             if (!link) return;
 
-            // добавляем частицы в месте клика
-            const rect = this.getBoundingClientRect();
-            createClickParticles(
-                rect.left + rect.width / 2,
-                rect.top + rect.height / 2
-            );
+            const rect = targetEl.getBoundingClientRect();
+            createClickParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
-            // показываем геймерский оверлей
             transition.classList.add('active');
-
-            // небольшая задержка для атмосферы, затем открываем ссылку
             setTimeout(() => {
-                window.open(link, "_blank");
+                window.open(link, '_blank', 'noopener,noreferrer');
                 transition.classList.remove('active');
-            }, 1200);
+            }, 950);
         });
-    });
-</script>
 
+        // Запуск при загрузке
+        window.onload = function () {
+            initGalleries();
+            updateCubeTransform();
+            animate();
+        };
+    </script>
 </body>
 </html>
-
